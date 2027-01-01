@@ -245,7 +245,7 @@ object GeminiAiClient {
 }
 
 object DisciplineNotifications {
-    const val CHANNEL_ID = "upsc_discipline_channel"
+    const val CHANNEL_ID = "upsc_discipline_alerts"
 
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -255,13 +255,13 @@ object DisciplineNotifications {
                 "UPSC Discipline Alerts",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Daily bedtime, study streak, and mock test reminders"
+                description = "Pre-sleep To-Do, study streak, and app-blocker reminders"
             }
             mgr.createNotificationChannel(channel)
         }
     }
 
-    fun sendNotification(context: Context, id: Int, title: String, message: String) {
+    fun send(context: Context, notificationId: Int, title: String, message: String) {
         ensureChannel(context)
         val mgr = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val openIntent = Intent(context, MainActivity::class.java).apply {
@@ -269,11 +269,11 @@ object DisciplineNotifications {
         }
         val pi = PendingIntent.getActivity(
             context,
-            id,
+            notificationId,
             openIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val notif = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle(title)
             .setContentText(message)
@@ -282,7 +282,7 @@ object DisciplineNotifications {
             .setContentIntent(pi)
             .setAutoCancel(true)
             .build()
-        runCatching { mgr.notify(id, notification) }
+        runCatching { mgr.notify(notificationId, notif) }
     }
 }
 
@@ -292,34 +292,39 @@ class DisciplineWorker(appContext: Context, params: WorkerParameters) : Coroutin
         val now = LocalTime.now()
         val today = LocalDate.now()
         val tomorrowIso = today.plusDays(1).toString()
+        val bedTime = LocalTime.of(repo.targetBedtimeHour, repo.targetBedtimeMinute)
+        val wakeTime = LocalTime.of(repo.targetWakeHour, repo.targetWakeMinute)
 
-        val bedtime = LocalTime.of(repo.targetBedtimeHour, repo.targetBedtimeMinute)
-        val todayMetric = repo.loadAllMetrics().firstOrNull { it.dateIso == today.toString() }
+        val inSleepLockdown = if (bedTime.isAfter(wakeTime)) {
+            !now.isBefore(bedTime) || now.isBefore(wakeTime)
+        } else {
+            !now.isBefore(bedTime) && now.isBefore(wakeTime)
+        }
 
-        if (now.isAfter(bedtime.minusMinutes(30)) && now.isBefore(bedtime.plusMinutes(30))) {
-            DisciplineNotifications.sendNotification(
+        val preSleepStart = bedTime.minusMinutes(30)
+        if (now.isAfter(preSleepStart) && now.isBefore(bedTime)) {
+            DisciplineNotifications.send(
                 applicationContext,
                 1001,
-                "Bedtime Wind-Down",
-                "Target sleep is ${repo.targetBedtimeHour}:${repo.targetBedtimeMinute.toString().padStart(2, '0')}. Log today's study and plan for $tomorrowIso."
+                "🌙 Pre-Sleep To-Do Compulsory (30m Left)",
+                "Log today's study/sleep/distraction and lock your 4 tasks for $tomorrowIso before bedtime."
             )
-        }
-
-        if (todayMetric == null && now.hour >= 19) {
-            DisciplineNotifications.sendNotification(
+        } else if (inSleepLockdown) {
+            DisciplineNotifications.send(
                 applicationContext,
                 1002,
-                "Daily Check-in Pending",
-                "You haven't logged today's study, sleep, or distraction percentage yet. Keep your ${repo.streakDays}-day streak alive."
+                "🛡 Sleep Lockdown Window Active",
+                "Protect your 5.75h–8.25h memory retention window. Put the phone away and sleep."
             )
         }
 
-        if (repo.mandatoryFixedTestDoneDate != today.toString() && now.hour in 17..21) {
-            DisciplineNotifications.sendNotification(
+        val todayLogged = repo.loadAllMetrics().any { it.dateIso == today.toString() }
+        if (!todayLogged && now.hour >= 20) {
+            DisciplineNotifications.send(
                 applicationContext,
                 1003,
-                "Daily Strict Test Reminder",
-                "Complete your fixed anti-cheat Prelims drill today to protect your Integrity Score."
+                "🔥 Protect Your ${repo.streakDays}-Day Streak",
+                "You haven't saved today's discipline check-in yet. Remember: 5 minutes counts as a win!"
             )
         }
 
@@ -327,14 +332,14 @@ class DisciplineWorker(appContext: Context, params: WorkerParameters) : Coroutin
     }
 
     companion object {
-        private const val WORK_NAME = "upsc_discipline_periodic_work"
+        private const val WORK_NAME = "upsc_discipline_periodic_checks"
 
         fun schedulePeriodicChecks(context: Context) {
-            val request = PeriodicWorkRequestBuilder<DisciplineWorker>(2, TimeUnit.HOURS).build()
+            val req = PeriodicWorkRequestBuilder<DisciplineWorker>(1, TimeUnit.HOURS).build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 WORK_NAME,
                 ExistingPeriodicWorkPolicy.KEEP,
-                request
+                req
             )
         }
     }
@@ -342,38 +347,37 @@ class DisciplineWorker(appContext: Context, params: WorkerParameters) : Coroutin
 
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val title = intent.getStringExtra("title") ?: "UPSC Study Alarm"
-        val message = intent.getStringExtra("message") ?: "Time for your scheduled study sprint."
-        DisciplineNotifications.sendNotification(context, 2001, title, message)
+        val title = intent.getStringExtra("title") ?: "UPSC CSE Top-5 OS Reminder"
+        val message = intent.getStringExtra("message") ?: "Time for your scheduled block."
+        DisciplineNotifications.send(context, 2001, title, message)
     }
 
     companion object {
-        fun scheduleDailyBedtimeAlarm(context: Context, hour: Int, minute: Int) {
-            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        fun scheduleDailyPreSleepAlarm(context: Context, bedHour: Int, bedMinute: Int) {
+            val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             val intent = Intent(context, AlarmReceiver::class.java).apply {
-                putExtra("title", "Sleep Discipline Alert")
-                putExtra("message", "Protect your 6–8h retention window. Put the phone away and rest.")
+                putExtra("title", "🌙 Pre-Sleep Planning Window")
+                putExtra("message", "30 minutes until bedtime. Complete tomorrow's 4 tasks and protect your streak.")
             }
-            val pendingIntent = PendingIntent.getBroadcast(
+            val pi = PendingIntent.getBroadcast(
                 context,
                 2001,
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
+            val preSleep = LocalTime.of(bedHour, bedMinute).minusMinutes(30)
             val cal = Calendar.getInstance().apply {
-                set(Calendar.HOUR_OF_DAY, hour)
-                set(Calendar.MINUTE, minute)
+                set(Calendar.HOUR_OF_DAY, preSleep.hour)
+                set(Calendar.MINUTE, preSleep.minute)
                 set(Calendar.SECOND, 0)
-                if (timeInMillis <= System.currentTimeMillis()) {
-                    add(Calendar.DAY_OF_YEAR, 1)
-                }
+                if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
             }
             runCatching {
-                alarmManager.setInexactRepeating(
+                am.setInexactRepeating(
                     AlarmManager.RTC_WAKEUP,
                     cal.timeInMillis,
                     AlarmManager.INTERVAL_DAY,
-                    pendingIntent
+                    pi
                 )
             }
         }
@@ -386,12 +390,12 @@ class AppBlockerMonitorService : Service() {
     private var overlayView: LinearLayout? = null
     private lateinit var repo: AppRepository
 
-    private val checkRunnable = object : Runnable {
+    private val pollRunnable = object : Runnable {
         override fun run() {
             if (::repo.isInitialized && repo.blockerEnabled) {
-                val fgPkg = getForegroundPackageName()
-                if (fgPkg != null && fgPkg in repo.blockedPackages) {
-                    showBlockOverlay(fgPkg)
+                val fg = getForegroundPackage()
+                if (fg != null && fg in repo.blockedPackages) {
+                    showBlockOverlay(fg)
                 } else {
                     removeBlockOverlay()
                 }
@@ -406,39 +410,36 @@ class AppBlockerMonitorService : Service() {
         super.onCreate()
         repo = AppRepository(applicationContext)
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
-        handler.post(checkRunnable)
+        handler.post(pollRunnable)
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        return START_STICKY
-    }
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
 
     override fun onDestroy() {
-        handler.removeCallbacks(checkRunnable)
+        handler.removeCallbacks(pollRunnable)
         removeBlockOverlay()
         super.onDestroy()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    private fun getForegroundPackageName(): String? {
+    private fun getForegroundPackage(): String? {
         val usm = getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager ?: return null
-        val end = System.currentTimeMillis()
-        val start = end - 10_000L
+        val now = System.currentTimeMillis()
         val stats = runCatching {
-            usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, start, end)
+            usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, now - 10_000L, now)
         }.getOrNull() ?: return null
         return stats.maxByOrNull { it.lastTimeUsed }?.packageName
     }
 
-    private fun showBlockOverlay(packageName: String) {
+    private fun showBlockOverlay(pkg: String) {
         if (overlayView != null) return
         if (!Settings.canDrawOverlays(this)) {
-            DisciplineNotifications.sendNotification(
+            DisciplineNotifications.send(
                 this,
                 3001,
-                "Distraction App Detected",
-                "Close $packageName and return to your UPSC study plan."
+                "🛡 Distraction Blocked",
+                "Close $pkg and return to UPSC CSE Top-5 OS."
             )
             return
         }
@@ -449,22 +450,21 @@ class AppBlockerMonitorService : Service() {
             setPadding(48, 48, 48, 48)
             setBackgroundColor(android.graphics.Color.parseColor("#E60F172A"))
         }
-
         val title = TextView(this).apply {
             text = "Focus Lock Active"
             textSize = 22f
-            setTextColor(android.graphics.Color.parseColor("#F8FAFC"))
+            setTextColor(android.graphics.Color.parseColor("#FDE047"))
             gravity = Gravity.CENTER
         }
-        val subtitle = TextView(this).apply {
-            text = "Blocked app detected ($packageName).\nReturn to UPSC Prep Pro."
-            textSize = 15f
-            setTextColor(android.graphics.Color.parseColor("#CBD5E1"))
+        val msg = TextView(this).apply {
+            text = "Blocked app detected ($pkg).\nReview BEFORE action, not guilt after action."
+            textSize = 14f
+            setTextColor(android.graphics.Color.parseColor("#E2E8F0"))
             gravity = Gravity.CENTER
             setPadding(0, 20, 0, 32)
         }
         val backBtn = Button(this).apply {
-            text = "Return to Study"
+            text = "Return to Study OS"
             setOnClickListener {
                 removeBlockOverlay()
                 val home = Intent(this@AppBlockerMonitorService, MainActivity::class.java).apply {
@@ -473,12 +473,11 @@ class AppBlockerMonitorService : Service() {
                 startActivity(home)
             }
         }
-
         container.addView(title)
-        container.addView(subtitle)
+        container.addView(msg)
         container.addView(backBtn)
 
-        val layoutType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         } else {
             @Suppress("DEPRECATION")
@@ -488,11 +487,10 @@ class AppBlockerMonitorService : Service() {
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
-            layoutType,
+            type,
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         )
-
         runCatching {
             windowManager?.addView(container, params)
             overlayView = container
@@ -500,18 +498,19 @@ class AppBlockerMonitorService : Service() {
     }
 
     private fun removeBlockOverlay() {
-        overlayView?.let { view ->
-            runCatching { windowManager?.removeView(view) }
+        overlayView?.let {
+            runCatching { windowManager?.removeView(it) }
             overlayView = null
         }
     }
 }
 
-class StreakWidget : GlanceAppWidget() {
+class StreakGlanceWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val repo = AppRepository(context)
         val streak = repo.streakDays
         val integrity = repo.integrityPoints.toInt()
+        val month = repo.getCurrentJourneyMonth()
 
         provideContent {
             Column(
@@ -525,16 +524,16 @@ class StreakWidget : GlanceAppWidget() {
                 Text(
                     text = "🔥 $streak-Day Streak",
                     style = TextStyle(
-                        color = ColorProvider(Color(0xFFFBBF24)),
+                        color = ColorProvider(Color(0xFFFDE047)),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold
                     )
                 )
                 Spacer(modifier = GlanceModifier.height(4.dp))
                 Text(
-                    text = "Integrity: $integrity/100 • UPSC Prep Pro",
+                    text = "Integrity: $integrity/100 • Month $month/36",
                     style = TextStyle(
-                        color = ColorProvider(Color(0xFFE2E8F0)),
+                        color = ColorProvider(Color(0xFF4ADE80)),
                         fontSize = 12.sp
                     )
                 )
@@ -544,5 +543,5 @@ class StreakWidget : GlanceAppWidget() {
 }
 
 class StreakWidgetReceiver : GlanceAppWidgetReceiver() {
-    override val glanceAppWidget: GlanceAppWidget = StreakWidget()
+    override val glanceAppWidget: GlanceAppWidget = StreakGlanceWidget()
 }
