@@ -33,7 +33,7 @@ import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
 // =====================================================================
-// AI PROVIDER CONFIGURATION (Saved locally on device, never in GitHub!)
+// AI PROVIDER CONFIGURATION (Uses GitHub Secret BuildConfig fallback!)
 // =====================================================================
 
 enum class AiProvider(val displayName: String, val model: String, val keyHint: String) {
@@ -66,12 +66,14 @@ class AiConfigStorage(context: Context) {
     }
 
     fun getApiKey(provider: AiProvider): String {
-        return prefs.getString("key_${provider.name}", "")?.trim().orEmpty()
+        val saved = prefs.getString("key_${provider.name}", "")?.trim().orEmpty()
+        if (saved.isNotBlank()) return saved
+        return if (provider == AiProvider.GEMINI) BuildConfig.GEMINI_API_KEY else ""
     }
 }
 
 // =====================================================================
-// MULTI-PROVIDER REST CLIENT (Gemini + Groq + OpenAI using OkHttp)
+// MULTI-PROVIDER REST CLIENT (Gemini + Groq + OpenAI via OkHttp)
 // =====================================================================
 
 object AiMentorApiClient {
@@ -91,7 +93,7 @@ object AiMentorApiClient {
     ): Result<String> = withContext(Dispatchers.IO) {
         if (apiKey.isBlank()) {
             return@withContext Result.failure(
-                IllegalArgumentException("No API key saved for ${provider.displayName}. Tap API Settings to add one.")
+                IllegalArgumentException("No API key found for ${provider.displayName}. Tap API Key to add one.")
             )
         }
         try {
@@ -122,7 +124,6 @@ object AiMentorApiClient {
         systemPrompt: String,
         userPrompt: String
     ): Result<String> {
-        // FIXED: clean valid Gemini v1beta endpoint
         val url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$apiKey"
 
         val bodyJson = JSONObject().apply {
@@ -214,7 +215,7 @@ object AiMentorApiClient {
 }
 
 // =====================================================================
-// IN-APP AI REPORT & ANALYSIS CHATBOT UI (Matches light workspace theme)
+// IN-APP AI REPORT & ANALYSIS CHATBOT UI
 // =====================================================================
 
 @Composable
@@ -233,7 +234,13 @@ fun AiReportAndAnalysisCard(
     var apiKey by remember(provider) { mutableStateOf(storage.getApiKey(provider)) }
     var showKeySettings by remember { mutableStateOf(apiKey.isBlank()) }
     var revealKey by remember { mutableStateOf(false) }
-    var statusText by remember { mutableStateOf("") }
+    var statusText by remember {
+        mutableStateOf(
+            if (provider == AiProvider.GEMINI && BuildConfig.GEMINI_API_KEY.isNotBlank()) {
+                "Pre-loaded from build secret."
+            } else ""
+        )
+    }
     var isLoading by remember { mutableStateOf(false) }
     var inputPrompt by remember { mutableStateOf("") }
 
@@ -242,7 +249,7 @@ fun AiReportAndAnalysisCard(
             AiChatMessage(
                 id = "welcome",
                 isUser = false,
-                text = "Connected to your UPSC Mentor Engine. Add your free Gemini API key in Settings, then tap any one-tap report below for a personalized analysis based on today's live metrics.",
+                text = "Connected to your UPSC Mentor Engine. Tap any one-tap report below for a personalized analysis using today's live metrics.",
                 tag = "System"
             )
         )
@@ -303,7 +310,7 @@ fun AiReportAndAnalysisCard(
                     AiChatMessage(
                         id = "e_${System.currentTimeMillis()}",
                         isUser = false,
-                        text = "Error: ${err.message}\n\nTip: Double-check your API key in API Settings and make sure internet is enabled on your device.",
+                        text = "Error: ${err.message}\n\nTip: Double-check your API key in API Settings and verify internet access.",
                         tag = "Error"
                     )
                 )
@@ -312,7 +319,6 @@ fun AiReportAndAnalysisCard(
     }
 
     WorkspaceCardBox {
-        // Header Row
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -329,7 +335,6 @@ fun AiReportAndAnalysisCard(
             }
         }
 
-        // Collapsible API Key Settings Panel
         if (showKeySettings) {
             Spacer(Modifier.height(8.dp))
             Column(
@@ -418,7 +423,6 @@ fun AiReportAndAnalysisCard(
 
         Spacer(Modifier.height(10.dp))
 
-        // One-Tap Structured Report Generators
         Text("ONE-TAP REPORTS", style = WorkspaceTypography.labelMedium)
         Spacer(Modifier.height(6.dp))
         Row(
@@ -469,7 +473,6 @@ fun AiReportAndAnalysisCard(
 
         Spacer(Modifier.height(10.dp))
 
-        // Chat Transcript
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             messages.takeLast(8).forEach { msg ->
                 val bg = when {
@@ -536,7 +539,6 @@ fun AiReportAndAnalysisCard(
 
         Spacer(Modifier.height(10.dp))
 
-        // Message Composer
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
