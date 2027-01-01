@@ -1,6 +1,7 @@
 package com.custom.upscprep
 
 import android.content.Context
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -17,8 +18,9 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.LocalDate
+import java.time.Period
 
-// ==================== 1. WEEKLY AUDIT, CARRY-FORWARD & ALL-DATA SELF-HELP BOT ====================
 data class TrackedWeaknessItem(
     val id: String,
     val problemTitle: String,
@@ -115,7 +117,11 @@ fun WeeklyAuditAndSelfHelpBotSection(
     var backupStatus by remember { mutableStateOf("") }
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)), shape = RoundedCornerShape(16.dp)) {
+        Card(
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF131C31)),
+            border = BorderStroke(1.dp, Color(0xFF2B3A55)),
+            shape = RoundedCornerShape(18.dp)
+        ) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("📊 Weekly Weakness Report & Daily Carry-Forward", fontWeight = FontWeight.Bold, color = Color(0xFF38BDF8), fontSize = 15.sp)
 
@@ -142,9 +148,9 @@ LOGGED LACK REASONS: ${lackSummary.ifBlank { "None logged" }}
 REPEATED MISTAKES: ${topMistakes.ifBlank { "None logged" }}
 
 Output:
-1. 🔍 Exact Weaknesses & Carried-Forward Bottlenecks
-2. 🛠️ Step-by-Step Action Plan (Minimum-over-perfection 10-min return rules)
-3. 📅 Daily Verification Metric to check every night this coming week.
+1. Exact Weaknesses & Carried-Forward Bottlenecks
+2. Step-by-Step Action Plan (Minimum-over-perfection 10-min return rules)
+3. Daily Verification Metric to check every night this coming week.
 """.trimIndent()
 
                             val report = GeminiAiClient.askGemini(repo.geminiApiKey, prompt, repo.uploadedResearchContext)
@@ -156,15 +162,15 @@ Output:
                     OutlinedButton(onClick = {
                         auditStorage.rollOverUnimprovedToNextWeek()
                         trackedWeaknesses = auditStorage.loadTrackedWeaknesses()
-                    }) { Text("Roll Unimproved → Next Week", fontSize = 11.sp) }
+                    }) { Text("Roll Unimproved →", fontSize = 11.sp) }
                 }
 
                 Text(weeklyReportOutput, color = Color(0xFFE2E8F0), fontSize = 12.sp)
                 HorizontalDivider(color = Color(0xFF334155))
-                Text("Daily Check-In: Did I Improve on Assigned Problems Today?", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 13.sp)
+                Text("Daily Check-In: Did I Improve Today?", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 13.sp)
 
                 trackedWeaknesses.forEachIndexed { idx, item ->
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF0F172A)).padding(10.dp)) {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF0B1120)).padding(10.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 "${item.problemTitle} ${if (item.weeksCarriedForward > 0) "[Carried ${item.weeksCarriedForward}w]" else ""}",
@@ -179,7 +185,7 @@ Output:
                                     trackedWeaknesses = updated
                                     auditStorage.saveTrackedWeaknesses(updated)
                                 },
-                                label = { Text(if (item.improvedToday) "Improved ✓" else "Not Yet (Carry)", fontSize = 10.sp) }
+                                label = { Text(if (item.improvedToday) "Improved ✓" else "Carry", fontSize = 10.sp) }
                             )
                         }
                         Text(item.stepByStepFix, color = Color(0xFF94A3B8), fontSize = 11.sp)
@@ -188,8 +194,11 @@ Output:
             }
         }
 
-        // Personal All-Data AI Self-Help Search Bot
-        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)), shape = RoundedCornerShape(16.dp)) {
+        Card(
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF131C31)),
+            border = BorderStroke(1.dp, Color(0xFF2B3A55)),
+            shape = RoundedCornerShape(18.dp)
+        ) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("🤖 Personal AI Self-Help Search Bot (All App Data)", fontWeight = FontWeight.Bold, color = Color(0xFF4ADE80), fontSize = 15.sp)
                 OutlinedTextField(
@@ -239,15 +248,16 @@ USER STATS:
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Ask Self-Help AI Bot")
-                }
+                ) { Text("Ask Self-Help AI Bot") }
                 Text(botAnswer, color = Color(0xFFE2E8F0), fontSize = 12.sp)
             }
         }
 
-        // JSON Backup & Restore
-        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)), shape = RoundedCornerShape(16.dp)) {
+        Card(
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF131C31)),
+            border = BorderStroke(1.dp, Color(0xFF2B3A55)),
+            shape = RoundedCornerShape(18.dp)
+        ) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("💾 JSON Backup & Restore", fontWeight = FontWeight.Bold, color = Color(0xFF38BDF8), fontSize = 15.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -280,23 +290,135 @@ USER STATS:
     }
 }
 
-// ==================== 2. PARALLEL BACKUP EXAMS ====================
+data class BackupExamDetail(
+    val name: String,
+    val notificationCycle: String,
+    val extraPrepNeeded: String,
+    val purposeAndDuties: String,
+    val timing: String
+)
+
 @Composable
 fun ParallelBackupExamsSection() {
     val exams = listOf(
-        Triple("CAPF (AC)", "Paper 1 (GS) + Paper 2 (Essay/Grammar) + Physical", "80% overlap with UPSC GS + Essay"),
-        Triple("UPPSC PCS", "Prelims (GS + UP Special) + Mains (8 Papers)", "High overlap with Polity, History & Geography"),
-        Triple("SSC CGL", "Quant, Reasoning, English, GA", "B.Sc. Maths makes Quant Tier-2 a strong scoring edge"),
-        Triple("EPFO (EO/AO)", "Polity, Economy, Industrial Relations, Labour Laws", "Good safety net alongside CSE Prelims")
+        BackupExamDetail(
+            "UPSC CAPF (AC)",
+            "Forms: Apr–May • Exam: Aug",
+            "Paper 2 Grammar/Essay + Physical Efficiency Test (PET)",
+            "Command Assistant Commandant units in CRPF, BSF, CISF, ITBP, SSB for border & internal security.",
+            "Field / Shift-based duty"
+        ),
+        BackupExamDetail(
+            "UPPSC PCS",
+            "Forms: Jan–Feb • Prelims: Mid-year",
+            "UP Special GK (Papers 5 & 6) + Hindi",
+            "District/Sub-divisional administration (SDM, DSP, BDO, Tehsildar) implementing state schemes.",
+            "Office + Field (10 AM–5 PM + emergencies)"
+        ),
+        BackupExamDetail(
+            "SSC CGL",
+            "Forms: Jun–Jul • Tier 1: Sep–Oct",
+            "Speed Quant, Reasoning, English & DEST Typing",
+            "Group B/C posts in Ministries, Income Tax, Excise, CAG (strong backup with B.Sc. Maths).",
+            "Fixed desk hours (9:30 AM–6 PM, 5-day week)"
+        ),
+        BackupExamDetail(
+            "UPSC EPFO (EO/AO)",
+            "Vacancy-driven notification",
+            "Labour Laws, Industrial Relations, Accountancy, Social Security",
+            "Enforce PF & social security compliance, inspect establishments, settle worker claims.",
+            "Office hours + periodic field inspections"
+        )
     )
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        exams.forEach { (name, pattern, overlap) ->
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)), shape = RoundedCornerShape(14.dp)) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("🎯 $name", color = Color(0xFFFDE047), fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Text(pattern, color = Color.White, fontSize = 12.sp)
-                    Text("Overlap: $overlap", color = Color(0xFF4ADE80), fontSize = 11.sp)
+        exams.forEach { e ->
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF131C31)),
+                border = BorderStroke(1.dp, Color(0xFF2B3A55)),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("🎯 ${e.name}", color = Color(0xFFFDE047), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(e.notificationCycle, color = Color(0xFF38BDF8), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Extra Prep: ${e.extraPrepNeeded}", color = Color(0xFF4ADE80), fontSize = 11.sp)
+                    Text("Role: ${e.purposeAndDuties}", color = Color.White, fontSize = 11.sp)
+                    Text("Timing: ${e.timing}", color = Color(0xFF94A3B8), fontSize = 10.sp)
                 }
+            }
+        }
+    }
+}
+
+@Composable
+fun BookOfExamsToolsSection() {
+    var mode by remember { mutableStateOf("UPSC (+2 / −0.66)") }
+    var correctText by remember { mutableStateOf("65") }
+    var wrongText by remember { mutableStateOf("20") }
+    var dobText by remember { mutableStateOf("2008-05-15") }
+
+    val correct = correctText.toIntOrNull()?.coerceAtLeast(0) ?: 0
+    val wrong = wrongText.toIntOrNull()?.coerceAtLeast(0) ?: 0
+    val neg = if (mode.startsWith("UPSC")) 0.66 else 0.50
+    val score = (correct * 2.0) - (wrong * neg)
+
+    val ageText = remember(dobText) {
+        runCatching {
+            val dob = LocalDate.parse(dobText.trim())
+            val p = Period.between(dob, LocalDate.now())
+            val upsc = if (p.years in 21..32) "Eligible" else if (p.years < 21) "Too young (${21 - p.years}y left)" else "Over limit"
+            val ssc = if (p.years in 18..32) "Eligible" else "Check limit"
+            "Age today: ${p.years}y ${p.months}m • UPSC: $upsc • SSC CGL: $ssc"
+        }.getOrDefault("Enter DOB as YYYY-MM-DD (e.g., 2008-05-15)")
+    }
+
+    var typedInput by remember { mutableStateOf("") }
+    val samplePassage = "The Indian Constitution synthesizes parliamentary sovereignty with judicial review to protect fundamental rights."
+    val typedWords = typedInput.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.size
+    val matchChars = typedInput.zip(samplePassage).count { it.first == it.second }
+    val accuracy = if (typedInput.isEmpty()) 100 else (matchChars * 100) / typedInput.length.coerceAtLeast(1)
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Card(
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF131C31)),
+            border = BorderStroke(1.dp, Color(0xFF2B3A55)),
+            shape = RoundedCornerShape(18.dp)
+        ) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("± Marks Calculator (UPSC / SSC CGL)", color = Color(0xFF38BDF8), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(selected = mode.startsWith("UPSC"), onClick = { mode = "UPSC (+2 / −0.66)" }, label = { Text("UPSC Prelims", fontSize = 10.sp) })
+                    FilterChip(selected = mode.startsWith("SSC"), onClick = { mode = "SSC (+2 / −0.50)" }, label = { Text("SSC CGL", fontSize = 10.sp) })
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(correctText, { correctText = it }, label = { Text("Correct") }, modifier = Modifier.weight(1f))
+                    OutlinedTextField(wrongText, { wrongText = it }, label = { Text("Wrong") }, modifier = Modifier.weight(1f))
+                }
+                Text("Estimated Score: ${String.format("%.2f", score)} / 200", color = Color(0xFF4ADE80), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            }
+        }
+
+        Card(
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF131C31)),
+            border = BorderStroke(1.dp, Color(0xFF2B3A55)),
+            shape = RoundedCornerShape(18.dp)
+        ) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("📅 Age & Eligibility Checker", color = Color(0xFFFBBF24), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                OutlinedTextField(dobText, { dobText = it }, label = { Text("DOB (YYYY-MM-DD)") }, modifier = Modifier.fillMaxWidth())
+                Text(ageText, color = Color(0xFFE2E8F0), fontSize = 12.sp)
+            }
+        }
+
+        Card(
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF131C31)),
+            border = BorderStroke(1.dp, Color(0xFF2B3A55)),
+            shape = RoundedCornerShape(18.dp)
+        ) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("⌨️ SSC DEST Typing Accuracy Drill", color = Color(0xFF4ADE80), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(samplePassage, color = Color(0xFF94A3B8), fontSize = 11.sp)
+                OutlinedTextField(typedInput, { typedInput = it }, label = { Text("Type passage here...") }, modifier = Modifier.fillMaxWidth())
+                Text("Words: $typedWords • Accuracy: $accuracy%", color = Color(0xFFFDE047), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
             }
         }
     }
