@@ -1034,4 +1034,4 @@ fun CurrentAffairsScreen(
                         .padding(10.dp)
                 ) {
                     Text(
-                        text = "Mains Angle: ${article
+                        text = "Mains Angle: ${article}
