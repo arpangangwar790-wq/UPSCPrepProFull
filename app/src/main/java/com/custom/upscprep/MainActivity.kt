@@ -9,10 +9,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -21,6 +23,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -47,8 +50,15 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         }
 
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
-                Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF0F172A)) {
+            MaterialTheme(
+                colorScheme = darkColorScheme(
+                    primary = Color(0xFF38BDF8),
+                    secondary = Color(0xFF6366F1),
+                    background = Color(0xFF0B1120),
+                    surface = Color(0xFF131C31)
+                )
+            ) {
+                Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF0B1120)) {
                     UpscMasterAppShell(onSpeak = { text ->
                         tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "briefing_tts")
                     })
@@ -88,42 +98,32 @@ fun UpscMasterAppShell(onSpeak: (String) -> Unit) {
     val subjectTracks = remember { mutableStateListOf(*ManualSeedData.defaultSubjectTracks().toTypedArray()) }
     var mandatoryFixedTestDone by remember { mutableStateOf(false) }
 
-    // Global Help Desk & Direct Tool Navigator Dialog
     if (showHelpDeskDialog) {
         AlertDialog(
             onDismissRequest = { showHelpDeskDialog = false },
-            containerColor = Color(0xFF1E293B),
+            containerColor = Color(0xFF131C31),
             title = {
-                Text(
-                    "🧭 Aspirant Help Desk & Direct Tool Finder",
-                    color = Color(0xFF38BDF8),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp
-                )
+                Text("🧭 Aspirant Help Desk", color = Color(0xFF38BDF8), fontWeight = FontWeight.Bold, fontSize = 16.sp)
             },
             text = {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val toolDirectory = listOf(
-                        Triple("📅 Cross-Marked Calendar, 4 Daily Tasks & Sleep/Vitality", "Tab 1: Home", 0),
-                        Triple("🔄 Dynamic Schedule Rebalancer & 3-Year Gate Cross-Check", "Tab 1: Home", 0),
-                        Triple("🌙 Compulsory Pre-Sleep To-Do (30m before sleep) & UP Festivals", "Tab 1: Home", 0),
-                        Triple("📚 Active Book Combinations, 100% Chapter Gate & Multimodal Notes", "Tab 2: Study", 1),
-                        Triple("📸 Post-Study Textbook Photo Verification & UPSCIAS Explorers", "Tab 2: Study", 1),
-                        Triple("📰 50-Min The Hindu AI Extractor, 8 Govt Portals (PIB/PRS/RBI) & Vocab", "Tab 3: News", 2),
-                        Triple("⚡ Pre-Mock Last-Minute AI Revision Sheet Compiler", "Tab 4: Exam", 3),
-                        Triple("🛡️ Anti-Cheat Timed Exam Hall & ⭐ Repeated Mistake Bookmarks", "Tab 4: Exam", 3),
-                        Triple("📝 UPSC Mains & Essay 6-Point AI Examiner (Diagrams & Errors)", "Tab 4: Exam", 3),
-                        Triple("🎯 Parallel Backup Exams (CAPF, UPPSC, SSC CGL, EPFO) & Calculators", "Tab 5: Backup", 4),
-                        Triple("🏆 Shining #1 Leaderboards, 100-Pt Integrity & Benchmark Graphs", "Tab 6: Ranks/AI", 5),
-                        Triple("🤖 All-Data Self-Help AI Bot, Research Uploader & App/Sleep Blocker", "Tab 6: Ranks/AI", 5)
+                        Triple("🔥 Streak, M-T-W-T-F-S-S, Calendar & UP Festivals", "Home", 0),
+                        Triple("🌐 Connected Hub (Maps, Timelines, Polity, Cards)", "Study", 1),
+                        Triple("📚 Book Combos, Sketchpad & Textbook Photo Recall", "Study", 1),
+                        Triple("📰 Today's Pulse, The Hindu AI & 8 Govt Portals", "News", 2),
+                        Triple("🛡️ CBT Exam Hall, Pre-Mock Compiler & Mains AI", "Exam", 3),
+                        Triple("🎯 Backup Jobs (Duties/Timing) & Free Tools", "Backup", 4),
+                        Triple("📊 3 Benchmark Graphs (Study/Distract/Sleep)", "Ranks/AI", 5),
+                        Triple("🏆 Leaderboards, Weekly Audit & AI Bot", "Ranks/AI", 5)
                     )
                     items(toolDirectory.size) { idx ->
                         val (toolName, tabLabel, tabIndex) = toolDirectory[idx]
                         Row(
                             Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(Color(0xFF0F172A))
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0xFF0B1120))
                                 .clickable {
                                     selectedTab = tabIndex
                                     showHelpDeskDialog = false
@@ -133,27 +133,27 @@ fun UpscMasterAppShell(onSpeak: (String) -> Unit) {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(toolName, color = Color.White, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                            Text("Go → $tabLabel", color = Color(0xFF4ADE80), fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            Text("→ $tabLabel", color = Color(0xFF4ADE80), fontWeight = FontWeight.Bold, fontSize = 11.sp)
                         }
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showHelpDeskDialog = false }) { Text("Close Help Desk") }
+                TextButton(onClick = { showHelpDeskDialog = false }) { Text("Close") }
             }
         )
     }
 
     Scaffold(
-        containerColor = Color(0xFF0F172A),
+        containerColor = Color(0xFF0B1120),
         topBar = {
             TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF1E293B)),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF131C31)),
                 title = {
                     Column {
                         Text("UPSC CSE Top-5 OS", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         Text(
-                            "Integrity: ${String.format("%.1f", repo.integrityPoints)}/100 • Month ${repo.getCurrentJourneyMonth()}/36",
+                            "🔥 ${repo.streakDays}d Streak • Int ${String.format("%.0f", repo.integrityPoints)}/100 • M${repo.getCurrentJourneyMonth()}/36",
                             color = Color(0xFF4ADE80),
                             fontSize = 11.sp
                         )
@@ -161,13 +161,13 @@ fun UpscMasterAppShell(onSpeak: (String) -> Unit) {
                 },
                 actions = {
                     FilledTonalButton(onClick = { showHelpDeskDialog = true }) {
-                        Text("🧭 Help Desk", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("🧭 Tools", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             )
         },
         bottomBar = {
-            NavigationBar(containerColor = Color(0xFF1E293B)) {
+            NavigationBar(containerColor = Color(0xFF131C31)) {
                 NavigationBarItem(selected = selectedTab == 0, onClick = { selectedTab = 0 }, icon = { Icon(Icons.Default.Home, null) }, label = { Text("Home", fontSize = 9.sp) })
                 NavigationBarItem(selected = selectedTab == 1, onClick = { selectedTab = 1 }, icon = { Icon(Icons.Default.MenuBook, null) }, label = { Text("Study", fontSize = 9.sp) })
                 NavigationBarItem(selected = selectedTab == 2, onClick = { selectedTab = 2 }, icon = { Icon(Icons.Default.Newspaper, null) }, label = { Text("News", fontSize = 9.sp) })
@@ -185,7 +185,8 @@ fun UpscMasterAppShell(onSpeak: (String) -> Unit) {
                 onModeChange = { learningMode = it; repo.learningMode = it },
                 metricsList = metricsList,
                 subjectTracks = subjectTracks,
-                onSaveToday = { repo.saveDailyMetric(it); metricsList = repo.loadAllMetrics() }
+                onSaveToday = { repo.saveDailyMetric(it); metricsList = repo.loadAllMetrics() },
+                onQuickNavigate = { selectedTab = it }
             )
             1 -> IntegratedStudyTab(
                 modifier = Modifier.padding(padding),
@@ -227,7 +228,8 @@ fun IntegratedHomeTab(
     onModeChange: (LearningMode) -> Unit,
     metricsList: List<DailyMetricRecord>,
     subjectTracks: List<SubjectTrack>,
-    onSaveToday: (DailyMetricRecord) -> Unit
+    onSaveToday: (DailyMetricRecord) -> Unit,
+    onQuickNavigate: (Int) -> Unit
 ) {
     val context = LocalContext.current
     var studyText by remember { mutableStateOf("75") }
@@ -236,19 +238,92 @@ fun IntegratedHomeTab(
     var sunlightDone by remember { mutableStateOf(true) }
     var exerciseDone by remember { mutableStateOf(true) }
     var bathDone by remember { mutableStateOf(true) }
+    var lackCategory by remember { mutableStateOf("Time Wasting") }
     var lackDetail by remember { mutableStateOf("") }
     var savedMsg by remember { mutableStateOf("") }
     var todos by remember { mutableStateOf(repo.loadTodoItems()) }
     var blockerOn by remember { mutableStateOf(repo.blockerEnabled) }
+
+    val allChapters = subjectTracks.flatMap { it.chapters }
+    val mastered = allChapters.count { it.progressPercent == 100 }
+    val weekDays = listOf("M", "T", "W", "T", "F", "S", "S")
+    val studyVal = studyText.toFloatOrNull() ?: 75f
+    val below50 = studyVal < 50f
 
     LazyColumn(
         modifier = modifier.fillMaxSize().padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)), shape = RoundedCornerShape(16.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(Color(0xFF1D4ED8), Color(0xFF312E81), Color(0xFF0F172A))
+                        )
+                    )
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text("One Connected System. Real Exam Hall.", color = Color(0xFF93C5FD), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Text("🔥 ${repo.streakDays}-Day Discipline Streak", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    weekDays.forEachIndexed { idx, d ->
+                        val active = idx < (repo.streakDays.coerceAtMost(7))
+                        Box(
+                            Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(if (active) Color(0xFFF59E0B) else Color(0x33FFFFFF)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(d, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        }
+                    }
+                }
+
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(Color(0x33000000)).padding(8.dp)) {
+                        Text("${repo.integrityPoints.toInt()}/100\nIntegrity", color = Color(0xFF4ADE80), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Box(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(Color(0x33000000)).padding(8.dp)) {
+                        Text("${repo.lastAccuracyPercent.toInt()}%\nAccuracy", color = Color(0xFF38BDF8), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Box(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(Color(0x33000000)).padding(8.dp)) {
+                        Text("$mastered/${allChapters.size}\nMastered", color = Color(0xFFFDE047), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Button(onClick = { onQuickNavigate(5) }, modifier = Modifier.weight(1f)) {
+                    Text("3 Graphs", fontSize = 10.sp)
+                }
+                FilledTonalButton(onClick = { onQuickNavigate(3) }, modifier = Modifier.weight(1f)) {
+                    Text("CBT Mock", fontSize = 10.sp)
+                }
+                FilledTonalButton(onClick = { onQuickNavigate(1) }, modifier = Modifier.weight(1f)) {
+                    Text("Maps/Cards", fontSize = 10.sp)
+                }
+            }
+        }
+
+        item {
+            CrossMarkedCalendarAndLifeCard(repo = repo, metricsList = metricsList)
+        }
+
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF131C31)),
+                border = BorderStroke(1.dp, Color(0xFF2B3A55)),
+                shape = RoundedCornerShape(18.dp)
+            ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("🔥 Streak: ${repo.streakDays} days • Logs: ${metricsList.size}", color = Color(0xFFFDE047), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         LearningMode.entries.forEach { mode ->
                             FilterChip(
@@ -275,9 +350,13 @@ fun IntegratedHomeTab(
         }
 
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)), shape = RoundedCornerShape(16.dp)) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF131C31)),
+                border = BorderStroke(1.dp, Color(0xFF2B3A55)),
+                shape = RoundedCornerShape(18.dp)
+            ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("🌙 4 Daily Tasks & Pre-Sleep Check-In", color = Color(0xFF38BDF8), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text("🌙 Compulsory Pre-Sleep To-Do (30m Before Bed)", color = Color(0xFF38BDF8), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     todos.forEachIndexed { idx, task ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -305,7 +384,11 @@ fun IntegratedHomeTab(
         }
 
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)), shape = RoundedCornerShape(16.dp)) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF131C31)),
+                border = BorderStroke(1.dp, Color(0xFF2B3A55)),
+                shape = RoundedCornerShape(18.dp)
+            ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Log Today (${LocalDate.now()})", color = Color(0xFF4ADE80), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -321,10 +404,23 @@ fun IntegratedHomeTab(
                         Checkbox(bathDone, { bathDone = it })
                         Text("Bath", color = Color.White, fontSize = 11.sp)
                     }
+                    if (below50) {
+                        Text("⚠ Goal Below 50%! Was it due to:", color = Color(0xFFFCA5A5), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(selected = lackCategory == "Time Wasting", onClick = { lackCategory = "Time Wasting" }, label = { Text("Time Wasting", fontSize = 10.sp) })
+                            FilterChip(selected = lackCategory == "No Time Left", onClick = { lackCategory = "No Time Left" }, label = { Text("No Time Left", fontSize = 10.sp) })
+                        }
+                        Text(
+                            if (lackCategory == "Time Wasting") "Fix: Lock blocked apps for a 20-min sprint & return with a 10-min task."
+                            else "Fix: Trim tomorrow's to-do list to the 2 highest-yield tasks.",
+                            color = Color(0xFFFDE047),
+                            fontSize = 11.sp
+                        )
+                    }
                     OutlinedTextField(
                         value = lackDetail,
                         onValueChange = { lackDetail = it },
-                        label = { Text("If you lacked today, note why (for Sunday Audit)") },
+                        label = { Text("Reason if you lacked today (saved for Sunday Audit)") },
                         modifier = Modifier.fillMaxWidth()
                     )
                     Button(
@@ -339,11 +435,11 @@ fun IntegratedHomeTab(
                                     exerciseDone = exerciseDone,
                                     bathDone = bathDone,
                                     tasksCompletedCount = todos.count { it.completed },
-                                    lackCategory = if (lackDetail.isNotBlank()) "Self-Reported" else "",
+                                    lackCategory = if (below50) lackCategory else "",
                                     lackReasonDetail = lackDetail.trim()
                                 )
                             )
-                            savedMsg = "✓ Daily check-in saved!"
+                            savedMsg = "✓ Saved! Check your 3 updated graphs in Ranks/AI tab."
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) { Text("Save Today's Discipline Log") }
@@ -374,12 +470,15 @@ fun IntegratedStudyTab(
         modifier = modifier.fillMaxSize().padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        item { ConnectedLearningHubSection() }
+        item { ManualBookCombinationCard(repo = repo, learningMode = learningMode) }
+        item { PostStudyRecallPhotoCard(repo = repo) }
         item {
-            ManualBookCombinationCard(repo = repo, learningMode = learningMode)
-        }
-
-        item {
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)), shape = RoundedCornerShape(16.dp)) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF131C31)),
+                border = BorderStroke(1.dp, Color(0xFF2B3A55)),
+                shape = RoundedCornerShape(18.dp)
+            ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("🎯 Foundation → Advanced 100% Chapter Gate", fontWeight = FontWeight.Bold, color = Color(0xFFFDE047), fontSize = 15.sp)
                     if (!mandatoryFixedTestDone) {
@@ -388,16 +487,15 @@ fun IntegratedStudyTab(
                         }
                     }
                     subjectTracks.forEach { track ->
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF0F172A)).padding(10.dp)) {
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF0B1120)).padding(10.dp)) {
                             Text(track.subjectName, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            Text("Foundation: ${track.foundationPercent}% • Advanced Unlocked: ${if (track.isAdvancedUnlocked) "YES ✓" else "LOCKED"}", color = Color(0xFF4ADE80), fontSize = 11.sp)
+                            Text("Foundation: ${track.foundationPercent}% • Advanced: ${if (track.isAdvancedUnlocked) "UNLOCKED ✓" else "LOCKED"}", color = Color(0xFF4ADE80), fontSize = 11.sp)
                             Text("Books: ${track.foundationBooks}", color = Color(0xFFCBD5E1), fontSize = 11.sp)
                         }
                     }
                 }
             }
         }
-
         item {
             MultimodalNoteCreatorCard(
                 currentTopic = "Active Chapter Summary",
@@ -405,10 +503,13 @@ fun IntegratedStudyTab(
                 onNoteSaved = { savedNotes = noteStorage.loadNotes() }
             )
         }
-
         if (savedNotes.isNotEmpty()) {
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)), shape = RoundedCornerShape(16.dp)) {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF131C31)),
+                    border = BorderStroke(1.dp, Color(0xFF2B3A55)),
+                    shape = RoundedCornerShape(18.dp)
+                ) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("Saved Master Notes (${savedNotes.size})", color = Color(0xFF38BDF8), fontWeight = FontWeight.Bold)
                         savedNotes.take(5).forEach { n ->
@@ -433,12 +534,40 @@ fun IntegratedNewsTab(
     var extractedBrief by remember { mutableStateOf("") }
     var extracting by remember { mutableStateOf(false) }
 
+    val pulseCards = listOf(
+        Triple("Polity • Art. 21", "Constitutional Liberty & Preventive Detention Debates", "Connected to: Right to Freedom • SC Verdicts"),
+        Triple("Economy • RBI", "Monetary Policy Stance & SDF Liquidity Trends", "Connected to: Macro NCERT • Banking Terms"),
+        Triple("Env • Wildlife", "Grassland Ecosystems & Conservation Act Updates", "Connected to: Biosphere Reserves Map • GS3")
+    )
+
     LazyColumn(
         modifier = modifier.fillMaxSize().padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)), shape = RoundedCornerShape(16.dp)) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF131C31)),
+                border = BorderStroke(1.dp, Color(0xFF2B3A55)),
+                shape = RoundedCornerShape(18.dp)
+            ) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("⚡ Today's Pulse (Connected Current Affairs)", fontWeight = FontWeight.Bold, color = Color(0xFFFDE047), fontSize = 15.sp)
+                    pulseCards.forEach { (tag, title, link) ->
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF0B1120)).padding(10.dp)) {
+                            Text(tag, color = Color(0xFF38BDF8), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text(title, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                            Text(link, color = Color(0xFF4ADE80), fontSize = 10.sp)
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF131C31)),
+                border = BorderStroke(1.dp, Color(0xFF2B3A55)),
+                shape = RoundedCornerShape(18.dp)
+            ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("📰 50-Min The Hindu AI Extractor", fontWeight = FontWeight.Bold, color = Color(0xFF38BDF8), fontSize = 15.sp)
                     OutlinedTextField(
@@ -471,13 +600,16 @@ fun IntegratedNewsTab(
                 }
             }
         }
-
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)), shape = RoundedCornerShape(16.dp)) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF131C31)),
+                border = BorderStroke(1.dp, Color(0xFF2B3A55)),
+                shape = RoundedCornerShape(18.dp)
+            ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("🏛️ 8 Official Government Portals", fontWeight = FontWeight.Bold, color = Color(0xFFFDE047), fontSize = 15.sp)
                     portals.forEach { p ->
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF0F172A)).padding(10.dp)) {
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF0B1120)).padding(10.dp)) {
                             Text("${p.name} • [${p.gsTag}]", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                             Text("${p.cadence} — ${p.exactExtractionRule}", color = Color(0xFF94A3B8), fontSize = 11.sp)
                         }
@@ -495,12 +627,44 @@ fun IntegratedExamTab(
     noteStorage: NotesAndMistakeStorage,
     onMandatoryTestCompleted: () -> Unit
 ) {
+    val scope = rememberCoroutineScope()
     val mistakes = remember { noteStorage.loadMistakeBookmarks() }
+    var compiledSheet by remember { mutableStateOf("") }
+    var compiling by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize().padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF131C31)),
+                border = BorderStroke(1.dp, Color(0xFF2B3A55)),
+                shape = RoundedCornerShape(18.dp)
+            ) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("⚡ Pre-Mock Last-Minute Revision Compiler", fontWeight = FontWeight.Bold, color = Color(0xFFFDE047), fontSize = 15.sp)
+                    Button(
+                        enabled = !compiling,
+                        onClick = {
+                            compiling = true
+                            scope.launch {
+                                val notesText = noteStorage.loadNotes().take(8).joinToString("; ") { "${it.topicTitle}: ${it.typedText.take(80)}" }
+                                val mistText = mistakes.take(6).joinToString("; ") { "${it.topic} (${it.wrongAttemptsCount}x): ${it.correctAnswer}" }
+                                compiledSheet = GeminiAiClient.askGemini(
+                                    repo.geminiApiKey,
+                                    "Compile a crisp 1-page last-minute revision sheet before a mock.\nNOTES: $notesText\nREPEATED MISTAKES: $mistText",
+                                    repo.uploadedResearchContext
+                                )
+                                compiling = false
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(if (compiling) "Compiling..." else "Compile Notes + Mistakes Sheet") }
+                    if (compiledSheet.isNotBlank()) Text(compiledSheet, color = Color(0xFFE2E8F0), fontSize = 12.sp)
+                }
+            }
+        }
         item {
             FixedScheduleAntiCheatExamCard(
                 repo = repo,
@@ -508,15 +672,18 @@ fun IntegratedExamTab(
                 onMandatoryTestCompleted = onMandatoryTestCompleted
             )
         }
+        item { PatternLabCard() }
+        item { MainsAiExaminerCard(repo = repo) }
         item {
-            MainsAiExaminerCard(repo = repo)
-        }
-        item {
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)), shape = RoundedCornerShape(16.dp)) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF131C31)),
+                border = BorderStroke(1.dp, Color(0xFF2B3A55)),
+                shape = RoundedCornerShape(18.dp)
+            ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("⭐ Repeated Mistake Bookmarks (${mistakes.size})", fontWeight = FontWeight.Bold, color = Color(0xFFFBBF24), fontSize = 15.sp)
                     mistakes.forEach { m ->
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF0F172A)).padding(10.dp)) {
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF0B1120)).padding(10.dp)) {
                             Text("${m.topic} • Missed ${m.wrongAttemptsCount}x ${m.errorTag}", color = Color(0xFFFCA5A5), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                             Text(m.questionText, color = Color.White, fontSize = 11.sp)
                             Text("Answer: ${m.correctAnswer}", color = Color(0xFF4ADE80), fontSize = 11.sp)
@@ -534,12 +701,9 @@ fun IntegratedBackupTab(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxSize().padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        item {
-            Text("🎯 Parallel Backup Exams Strategy", color = Color(0xFF38BDF8), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-        }
-        item {
-            ParallelBackupExamsSection()
-        }
+        item { Text("🎯 Backup Exams & BookOfExams Tools", color = Color(0xFF38BDF8), fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+        item { BookOfExamsToolsSection() }
+        item { ParallelBackupExamsSection() }
     }
 }
 
@@ -574,7 +738,11 @@ fun IntegratedRanksAndAiTab(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)), shape = RoundedCornerShape(16.dp)) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF131C31)),
+                border = BorderStroke(1.dp, Color(0xFF2B3A55)),
+                shape = RoundedCornerShape(18.dp)
+            ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         "${selectedPeriod.stickerEmoji} Shining Leaderboard • ${selectedPeriod.badgeName}",
@@ -595,9 +763,9 @@ fun IntegratedRanksAndAiTab(
                     leaderboard.forEachIndexed { idx, s ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(
-                                "#${idx + 1} ${s.name}",
-                                color = if (s.isCurrentUser) Color(0xFF4ADE80) else Color.White,
-                                fontWeight = if (s.isCurrentUser) FontWeight.Bold else FontWeight.Normal,
+                                "${if (idx == 0) "✨ " else ""}#${idx + 1} ${s.name}",
+                                color = if (idx == 0) Color(0xFFFDE047) else if (s.isCurrentUser) Color(0xFF4ADE80) else Color.White,
+                                fontWeight = if (idx == 0 || s.isCurrentUser) FontWeight.Bold else FontWeight.Normal,
                                 fontSize = 13.sp
                             )
                             Text("${s.totalCompositeScore} pts • Int ${s.integrityPoints.toInt()}", color = Color(0xFFCBD5E1), fontSize = 11.sp)
@@ -605,6 +773,11 @@ fun IntegratedRanksAndAiTab(
                     }
                 }
             }
+        }
+
+        // The 3 Requested Graphs: Study, Distraction & Sleep (Weekly / Monthly / Yearly)
+        item {
+            AnalyticsAndGuardrailsCard(repo = repo, metricsList = metricsList)
         }
 
         item {
