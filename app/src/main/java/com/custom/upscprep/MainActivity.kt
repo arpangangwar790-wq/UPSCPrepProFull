@@ -54,11 +54,13 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                 colorScheme = darkColorScheme(
                     primary = Color(0xFF38BDF8),
                     secondary = Color(0xFF6366F1),
-                    background = Color(0xFF0B1120),
-                    surface = Color(0xFF131C31)
+                    tertiary = Color(0xFF10B981),
+                    background = Color(0xFF060B18),
+                    surface = Color(0xFF0E172A),
+                    surfaceVariant = Color(0xFF131F38)
                 )
             ) {
-                Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF0B1120)) {
+                Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF060B18)) {
                     UpscMasterAppShell(onSpeak = { text ->
                         tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "briefing_tts")
                     })
@@ -101,19 +103,19 @@ fun UpscMasterAppShell(onSpeak: (String) -> Unit) {
     if (showHelpDeskDialog) {
         AlertDialog(
             onDismissRequest = { showHelpDeskDialog = false },
-            containerColor = Color(0xFF131C31),
+            containerColor = Color(0xFF0E172A),
             title = {
-                Text("🧭 Aspirant Help Desk", color = Color(0xFF38BDF8), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text("🧭 UPSCIAS Tool Directory", color = Color(0xFF38BDF8), fontWeight = FontWeight.Bold, fontSize = 16.sp)
             },
             text = {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val toolDirectory = listOf(
-                        Triple("🔥 Streak, M-T-W-T-F-S-S, Calendar & UP Festivals", "Home", 0),
+                        Triple("🔥 Streak, Calendar & UP Festival Mode", "Home", 0),
                         Triple("🌐 Connected Hub (Maps, Timelines, Polity, Cards)", "Study", 1),
-                        Triple("📚 Book Combos, Sketchpad & Textbook Photo Recall", "Study", 1),
-                        Triple("📰 Today's Pulse, The Hindu AI & 8 Govt Portals", "News", 2),
-                        Triple("🛡️ CBT Exam Hall, Pre-Mock Compiler & Mains AI", "Exam", 3),
-                        Triple("🎯 Backup Jobs (Duties/Timing) & Free Tools", "Backup", 4),
+                        Triple("📚 Book Combos, Sketchpad & Photo Recall", "Study", 1),
+                        Triple("📰 Today's Pulse, The Hindu AI & 8 Portals", "News", 2),
+                        Triple("🛡️ CBT Exam Hall, Palette & Mains AI", "Exam", 3),
+                        Triple("🎯 Backup Jobs (Duties/Timing) & Tools", "Backup", 4),
                         Triple("📊 3 Benchmark Graphs (Study/Distract/Sleep)", "Ranks/AI", 5),
                         Triple("🏆 Leaderboards, Weekly Audit & AI Bot", "Ranks/AI", 5)
                     )
@@ -123,7 +125,7 @@ fun UpscMasterAppShell(onSpeak: (String) -> Unit) {
                             Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(Color(0xFF0B1120))
+                                .background(Color(0xFF060B18))
                                 .clickable {
                                     selectedTab = tabIndex
                                     showHelpDeskDialog = false
@@ -133,7 +135,7 @@ fun UpscMasterAppShell(onSpeak: (String) -> Unit) {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(toolName, color = Color.White, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                            Text("→ $tabLabel", color = Color(0xFF4ADE80), fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            Text("→ $tabLabel", color = Color(0xFF10B981), fontWeight = FontWeight.Bold, fontSize = 11.sp)
                         }
                     }
                 }
@@ -144,36 +146,73 @@ fun UpscMasterAppShell(onSpeak: (String) -> Unit) {
         )
     }
 
+    val navColors = NavigationBarItemDefaults.colors(
+        selectedIconColor = Color(0xFF38BDF8),
+        selectedTextColor = Color(0xFF38BDF8),
+        indicatorColor = Color(0xFF1E3A5F),
+        unselectedIconColor = Color(0xFF64748B),
+        unselectedTextColor = Color(0xFF64748B)
+    )
+
     Scaffold(
-        containerColor = Color(0xFF0B1120),
+        containerColor = Color(0xFF060B18),
         topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF131C31)),
-                title = {
-                    Column {
-                        Text("UPSC CSE Top-5 OS", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Text(
-                            "🔥 ${repo.streakDays}d Streak • Int ${String.format("%.0f", repo.integrityPoints)}/100 • M${repo.getCurrentJourneyMonth()}/36",
-                            color = Color(0xFF4ADE80),
-                            fontSize = 11.sp
-                        )
+            Column {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF0A1224)),
+                    title = {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Box(
+                                Modifier
+                                    .size(34.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Brush.linearGradient(listOf(Color(0xFF0EA5E9), Color(0xFF6366F1)))),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("U", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                            }
+                            Column {
+                                Text("UPSC Prep Pro", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                Text(
+                                    "● Int ${String.format("%.0f", repo.integrityPoints)}/100 • M${repo.getCurrentJourneyMonth()}/36",
+                                    color = Color(0xFF10B981),
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    },
+                    actions = {
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = Color(0xFF13223D),
+                            border = BorderStroke(1.dp, Color(0xFF263B5E)),
+                            modifier = Modifier.padding(end = 10.dp).clickable { showHelpDeskDialog = true }
+                        ) {
+                            Text(
+                                "🧭 Explore",
+                                color = Color(0xFFBAE6FD),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
+                        }
                     }
-                },
-                actions = {
-                    FilledTonalButton(onClick = { showHelpDeskDialog = true }) {
-                        Text("🧭 Tools", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            )
+                )
+                HorizontalDivider(color = Color(0xFF1A2742), thickness = 1.dp)
+            }
         },
         bottomBar = {
-            NavigationBar(containerColor = Color(0xFF131C31)) {
-                NavigationBarItem(selected = selectedTab == 0, onClick = { selectedTab = 0 }, icon = { Icon(Icons.Default.Home, null) }, label = { Text("Home", fontSize = 9.sp) })
-                NavigationBarItem(selected = selectedTab == 1, onClick = { selectedTab = 1 }, icon = { Icon(Icons.Default.MenuBook, null) }, label = { Text("Study", fontSize = 9.sp) })
-                NavigationBarItem(selected = selectedTab == 2, onClick = { selectedTab = 2 }, icon = { Icon(Icons.Default.Newspaper, null) }, label = { Text("News", fontSize = 9.sp) })
-                NavigationBarItem(selected = selectedTab == 3, onClick = { selectedTab = 3 }, icon = { Icon(Icons.Default.Timer, null) }, label = { Text("Exam", fontSize = 9.sp) })
-                NavigationBarItem(selected = selectedTab == 4, onClick = { selectedTab = 4 }, icon = { Icon(Icons.Default.Work, null) }, label = { Text("Backup", fontSize = 9.sp) })
-                NavigationBarItem(selected = selectedTab == 5, onClick = { selectedTab = 5 }, icon = { Icon(Icons.Default.Leaderboard, null) }, label = { Text("Ranks/AI", fontSize = 9.sp) })
+            Column {
+                HorizontalDivider(color = Color(0xFF1A2742), thickness = 1.dp)
+                NavigationBar(containerColor = Color(0xFF0A1224)) {
+                    NavigationBarItem(selected = selectedTab == 0, onClick = { selectedTab = 0 }, colors = navColors, icon = { Icon(Icons.Default.Home, null) }, label = { Text("Home", fontSize = 9.sp) })
+                    NavigationBarItem(selected = selectedTab == 1, onClick = { selectedTab = 1 }, colors = navColors, icon = { Icon(Icons.Default.MenuBook, null) }, label = { Text("Study", fontSize = 9.sp) })
+                    NavigationBarItem(selected = selectedTab == 2, onClick = { selectedTab = 2 }, colors = navColors, icon = { Icon(Icons.Default.Newspaper, null) }, label = { Text("News", fontSize = 9.sp) })
+                    NavigationBarItem(selected = selectedTab == 3, onClick = { selectedTab = 3 }, colors = navColors, icon = { Icon(Icons.Default.Timer, null) }, label = { Text("Exam", fontSize = 9.sp) })
+                    NavigationBarItem(selected = selectedTab == 4, onClick = { selectedTab = 4 }, colors = navColors, icon = { Icon(Icons.Default.Work, null) }, label = { Text("Backup", fontSize = 9.sp) })
+                    NavigationBarItem(selected = selectedTab == 5, onClick = { selectedTab = 5 }, colors = navColors, icon = { Icon(Icons.Default.Leaderboard, null) }, label = { Text("Ranks/AI", fontSize = 9.sp) })
+                }
             }
         }
     ) { padding ->
@@ -254,61 +293,89 @@ fun IntegratedHomeTab(
         modifier = modifier.fillMaxSize().padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        // UPSCIAS Signature Hero Card
         item {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(Color(0xFF1D4ED8), Color(0xFF312E81), Color(0xFF0F172A))
-                        )
-                    )
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+            Surface(
+                shape = RoundedCornerShape(22.dp),
+                border = BorderStroke(1.dp, Color(0xFF284370)),
+                color = Color.Transparent
             ) {
-                Text("One Connected System. Real Exam Hall.", color = Color(0xFF93C5FD), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                Text("🔥 ${repo.streakDays}-Day Discipline Streak", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Brush.linearGradient(
+                                listOf(Color(0xFF0F2654), Color(0xFF1E1B4B), Color(0xFF091124))
+                            )
+                        )
+                        .padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(Color(0xFF38BDF8).copy(alpha = 0.14f))
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFF38BDF8)))
+                        Text("THE CONNECTED LEARNING OS", color = Color(0xFF7DD3FC), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    weekDays.forEachIndexed { idx, d ->
-                        val active = idx < (repo.streakDays.coerceAtMost(7))
-                        Box(
-                            Modifier
-                                .size(28.dp)
-                                .clip(CircleShape)
-                                .background(if (active) Color(0xFFF59E0B) else Color(0x33FFFFFF)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(d, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    Text(
+                        "Stop Searching Across 10 Apps.\nMaster UPSC in One System.",
+                        color = Color.White,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 20.sp,
+                        lineHeight = 25.sp
+                    )
+                    Text(
+                        "Static GS, Current Affairs, Maps, Timelines, CBT Mocks & Guardrail Graphs — all linked together.",
+                        color = Color(0xFFA5B4FC),
+                        fontSize = 11.sp
+                    )
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        weekDays.forEachIndexed { idx, d ->
+                            val active = idx < repo.streakDays.coerceAtMost(7)
+                            Box(
+                                Modifier
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .background(if (active) Color(0xFFF59E0B) else Color(0x28FFFFFF)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(d, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            }
                         }
                     }
-                }
 
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(Color(0x33000000)).padding(8.dp)) {
-                        Text("${repo.integrityPoints.toInt()}/100\nIntegrity", color = Color(0xFF4ADE80), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    // 3x2 Live Stat Grid
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        HeroStatBox(Modifier.weight(1f), "🔥 ${repo.streakDays}d", "Streak", Color(0xFFFBBF24))
+                        HeroStatBox(Modifier.weight(1f), "${repo.integrityPoints.toInt()}", "Integrity", Color(0xFF10B981))
+                        HeroStatBox(Modifier.weight(1f), "${repo.lastAccuracyPercent.toInt()}%", "Accuracy", Color(0xFF38BDF8))
                     }
-                    Box(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(Color(0x33000000)).padding(8.dp)) {
-                        Text("${repo.lastAccuracyPercent.toInt()}%\nAccuracy", color = Color(0xFF38BDF8), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        HeroStatBox(Modifier.weight(1f), "$mastered/${allChapters.size}", "Mastered", Color(0xFFA78BFA))
+                        HeroStatBox(Modifier.weight(1f), "8", "Map Nodes", Color(0xFF38BDF8))
+                        HeroStatBox(Modifier.weight(1f), "3", "Graphs", Color(0xFF10B981))
                     }
-                    Box(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(Color(0x33000000)).padding(8.dp)) {
-                        Text("$mastered/${allChapters.size}\nMastered", color = Color(0xFFFDE047), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
 
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Button(onClick = { onQuickNavigate(5) }, modifier = Modifier.weight(1f)) {
-                    Text("3 Graphs", fontSize = 10.sp)
-                }
-                FilledTonalButton(onClick = { onQuickNavigate(3) }, modifier = Modifier.weight(1f)) {
-                    Text("CBT Mock", fontSize = 10.sp)
-                }
-                FilledTonalButton(onClick = { onQuickNavigate(1) }, modifier = Modifier.weight(1f)) {
-                    Text("Maps/Cards", fontSize = 10.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { onQuickNavigate(1) },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp)
+                        ) { Text("Explore Connected", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                        OutlinedButton(
+                            onClick = { onQuickNavigate(5) },
+                            modifier = Modifier.weight(1f),
+                            border = BorderStroke(1.dp, Color(0xFF38BDF8)),
+                            shape = RoundedCornerShape(12.dp)
+                        ) { Text("3 Graphs", color = Color(0xFF7DD3FC), fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                    }
                 }
             }
         }
@@ -319,8 +386,8 @@ fun IntegratedHomeTab(
 
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF131C31)),
-                border = BorderStroke(1.dp, Color(0xFF2B3A55)),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF0E172A)),
+                border = BorderStroke(1.dp, Color(0xFF1F2E4A)),
                 shape = RoundedCornerShape(18.dp)
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -351,8 +418,8 @@ fun IntegratedHomeTab(
 
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF131C31)),
-                border = BorderStroke(1.dp, Color(0xFF2B3A55)),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF0E172A)),
+                border = BorderStroke(1.dp, Color(0xFF1F2E4A)),
                 shape = RoundedCornerShape(18.dp)
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -385,12 +452,12 @@ fun IntegratedHomeTab(
 
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF131C31)),
-                border = BorderStroke(1.dp, Color(0xFF2B3A55)),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF0E172A)),
+                border = BorderStroke(1.dp, Color(0xFF1F2E4A)),
                 shape = RoundedCornerShape(18.dp)
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Log Today (${LocalDate.now()})", color = Color(0xFF4ADE80), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text("Log Today (${LocalDate.now()})", color = Color(0xFF10B981), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(studyText, { studyText = it }, label = { Text("Study %") }, modifier = Modifier.weight(1f))
                         OutlinedTextField(distractionText, { distractionText = it }, label = { Text("Distract %") }, modifier = Modifier.weight(1f))
@@ -441,9 +508,10 @@ fun IntegratedHomeTab(
                             )
                             savedMsg = "✓ Saved! Check your 3 updated graphs in Ranks/AI tab."
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
                     ) { Text("Save Today's Discipline Log") }
-                    if (savedMsg.isNotEmpty()) Text(savedMsg, color = Color(0xFF4ADE80), fontSize = 11.sp)
+                    if (savedMsg.isNotEmpty()) Text(savedMsg, color = Color(0xFF10B981), fontSize = 11.sp)
                 }
             }
         }
@@ -451,6 +519,20 @@ fun IntegratedHomeTab(
         item {
             DynamicScheduleRebalancerCard(repo = repo, subjectTracks = subjectTracks)
         }
+    }
+}
+
+@Composable
+private fun HeroStatBox(modifier: Modifier = Modifier, value: String, label: String, color: Color) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color(0x40060B18))
+            .padding(vertical = 8.dp, horizontal = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(value, color = color, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+        Text(label, color = Color(0xFF94A3B8), fontSize = 9.sp)
     }
 }
 
@@ -475,8 +557,8 @@ fun IntegratedStudyTab(
         item { PostStudyRecallPhotoCard(repo = repo) }
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF131C31)),
-                border = BorderStroke(1.dp, Color(0xFF2B3A55)),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF0E172A)),
+                border = BorderStroke(1.dp, Color(0xFF1F2E4A)),
                 shape = RoundedCornerShape(18.dp)
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -487,9 +569,9 @@ fun IntegratedStudyTab(
                         }
                     }
                     subjectTracks.forEach { track ->
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF0B1120)).padding(10.dp)) {
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF060B18)).padding(10.dp)) {
                             Text(track.subjectName, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            Text("Foundation: ${track.foundationPercent}% • Advanced: ${if (track.isAdvancedUnlocked) "UNLOCKED ✓" else "LOCKED"}", color = Color(0xFF4ADE80), fontSize = 11.sp)
+                            Text("Foundation: ${track.foundationPercent}% • Advanced: ${if (track.isAdvancedUnlocked) "UNLOCKED ✓" else "LOCKED"}", color = Color(0xFF10B981), fontSize = 11.sp)
                             Text("Books: ${track.foundationBooks}", color = Color(0xFFCBD5E1), fontSize = 11.sp)
                         }
                     }
@@ -506,8 +588,8 @@ fun IntegratedStudyTab(
         if (savedNotes.isNotEmpty()) {
             item {
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF131C31)),
-                    border = BorderStroke(1.dp, Color(0xFF2B3A55)),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF0E172A)),
+                    border = BorderStroke(1.dp, Color(0xFF1F2E4A)),
                     shape = RoundedCornerShape(18.dp)
                 ) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -546,17 +628,17 @@ fun IntegratedNewsTab(
     ) {
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF131C31)),
-                border = BorderStroke(1.dp, Color(0xFF2B3A55)),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF0E172A)),
+                border = BorderStroke(1.dp, Color(0xFF1F2E4A)),
                 shape = RoundedCornerShape(18.dp)
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("⚡ Today's Pulse (Connected Current Affairs)", fontWeight = FontWeight.Bold, color = Color(0xFFFDE047), fontSize = 15.sp)
                     pulseCards.forEach { (tag, title, link) ->
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF0B1120)).padding(10.dp)) {
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF060B18)).padding(12.dp)) {
                             Text(tag, color = Color(0xFF38BDF8), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             Text(title, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                            Text(link, color = Color(0xFF4ADE80), fontSize = 10.sp)
+                            Text(link, color = Color(0xFF10B981), fontSize = 10.sp)
                         }
                     }
                 }
@@ -564,8 +646,8 @@ fun IntegratedNewsTab(
         }
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF131C31)),
-                border = BorderStroke(1.dp, Color(0xFF2B3A55)),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF0E172A)),
+                border = BorderStroke(1.dp, Color(0xFF1F2E4A)),
                 shape = RoundedCornerShape(18.dp)
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -602,14 +684,14 @@ fun IntegratedNewsTab(
         }
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF131C31)),
-                border = BorderStroke(1.dp, Color(0xFF2B3A55)),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF0E172A)),
+                border = BorderStroke(1.dp, Color(0xFF1F2E4A)),
                 shape = RoundedCornerShape(18.dp)
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("🏛️ 8 Official Government Portals", fontWeight = FontWeight.Bold, color = Color(0xFFFDE047), fontSize = 15.sp)
                     portals.forEach { p ->
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF0B1120)).padding(10.dp)) {
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF060B18)).padding(10.dp)) {
                             Text("${p.name} • [${p.gsTag}]", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                             Text("${p.cadence} — ${p.exactExtractionRule}", color = Color(0xFF94A3B8), fontSize = 11.sp)
                         }
@@ -638,8 +720,8 @@ fun IntegratedExamTab(
     ) {
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF131C31)),
-                border = BorderStroke(1.dp, Color(0xFF2B3A55)),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF0E172A)),
+                border = BorderStroke(1.dp, Color(0xFF1F2E4A)),
                 shape = RoundedCornerShape(18.dp)
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -676,17 +758,17 @@ fun IntegratedExamTab(
         item { MainsAiExaminerCard(repo = repo) }
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF131C31)),
-                border = BorderStroke(1.dp, Color(0xFF2B3A55)),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF0E172A)),
+                border = BorderStroke(1.dp, Color(0xFF1F2E4A)),
                 shape = RoundedCornerShape(18.dp)
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("⭐ Repeated Mistake Bookmarks (${mistakes.size})", fontWeight = FontWeight.Bold, color = Color(0xFFFBBF24), fontSize = 15.sp)
                     mistakes.forEach { m ->
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF0B1120)).padding(10.dp)) {
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF060B18)).padding(10.dp)) {
                             Text("${m.topic} • Missed ${m.wrongAttemptsCount}x ${m.errorTag}", color = Color(0xFFFCA5A5), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                             Text(m.questionText, color = Color.White, fontSize = 11.sp)
-                            Text("Answer: ${m.correctAnswer}", color = Color(0xFF4ADE80), fontSize = 11.sp)
+                            Text("Answer: ${m.correctAnswer}", color = Color(0xFF10B981), fontSize = 11.sp)
                         }
                     }
                 }
@@ -739,8 +821,8 @@ fun IntegratedRanksAndAiTab(
     ) {
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF131C31)),
-                border = BorderStroke(1.dp, Color(0xFF2B3A55)),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF0E172A)),
+                border = BorderStroke(1.dp, Color(0xFF1F2E4A)),
                 shape = RoundedCornerShape(18.dp)
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -764,7 +846,7 @@ fun IntegratedRanksAndAiTab(
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(
                                 "${if (idx == 0) "✨ " else ""}#${idx + 1} ${s.name}",
-                                color = if (idx == 0) Color(0xFFFDE047) else if (s.isCurrentUser) Color(0xFF4ADE80) else Color.White,
+                                color = if (idx == 0) Color(0xFFFDE047) else if (s.isCurrentUser) Color(0xFF10B981) else Color.White,
                                 fontWeight = if (idx == 0 || s.isCurrentUser) FontWeight.Bold else FontWeight.Normal,
                                 fontSize = 13.sp
                             )
@@ -775,7 +857,6 @@ fun IntegratedRanksAndAiTab(
             }
         }
 
-        // The 3 Requested Graphs: Study, Distraction & Sleep (Weekly / Monthly / Yearly)
         item {
             AnalyticsAndGuardrailsCard(repo = repo, metricsList = metricsList)
         }
