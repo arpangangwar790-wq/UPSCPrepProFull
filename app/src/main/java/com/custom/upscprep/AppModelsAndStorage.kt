@@ -4,180 +4,72 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
-import java.time.temporal.TemporalAdjusters
+import java.util.UUID
 
-enum class LearningMode(val label: String) {
-    TEXT("📖 Text Mode"),
-    VIDEO("🎥 Video Mode"),
-    BALANCED("⚖️ Balanced")
+enum class LearningMode(val title: String) {
+    GUIDED_AI("AI Guided"),
+    SELF_STUDY("Self Study")
 }
 
 data class DailyMetricRecord(
     val dateIso: String,
     val studyPercent: Float,
-    val distractionPercent: Float,
     val sleepHours: Float,
-    val sunlightDone: Boolean = false,
-    val exerciseDone: Boolean = false,
-    val bathDone: Boolean = false,
-    val tasksCompletedCount: Int = 0,
-    val lackCategory: String = "",
-    val lackReasonDetail: String = ""
-) {
-    val isSleepOptimal: Boolean get() = sleepHours in 5.75f..8.25f
-}
-
-data class ChapterItem(
-    val id: String,
-    val title: String,
-    val subject: String,
-    val hasRealPyqs: Boolean,
-    val learnedDone: Boolean = false,
-    val chapterTestDone: Boolean = false,
-    val pyqOrAiPracticeDone: Boolean = false,
-    val accuracyPercent: Int = 0,
-    val completedDateIso: String? = null
-) {
-    val progressPercent: Int
-        get() = (if (learnedDone) 34 else 0) +
-                (if (chapterTestDone) 33 else 0) +
-                (if (pyqOrAiPracticeDone) 33 else 0)
-
-    fun computeRevisionDates(): List<Pair<String, LocalDate>> {
-        val base = completedDateIso?.let { LocalDate.parse(it) } ?: LocalDate.now()
-        val d7 = base.plusDays(7)
-        val d14 = base.plusDays(14)
-        val d21 = base.plusDays(21)
-        val monthEnd = base.with(TemporalAdjusters.lastDayOfMonth()).let {
-            if (!it.isAfter(d21)) it.plusMonths(1).with(TemporalAdjusters.lastDayOfMonth()) else it
-        }
-        return listOf(
-            "7th Day" to d7,
-            "14th Day" to d14,
-            "21st Day" to d21,
-            "Month-End" to monthEnd
-        )
-    }
-}
+    val distractionPercent: Float,
+    val tasksCompletedCount: Int,
+    val sunlightDone: Boolean,
+    val exerciseDone: Boolean,
+    val bathDone: Boolean
+)
 
 data class SubjectTrack(
-    val subjectName: String,
-    val foundationBooks: String,
-    val advancedStandardBooks: String,
-    val hiddenEdgeArsenal: String,
-    val chapters: List<ChapterItem>
-) {
-    val foundationChapters: List<ChapterItem> get() = chapters.filter { !it.id.startsWith("adv_") }
-    val foundationPercent: Int
-        get() = if (foundationChapters.isEmpty()) 100
-        else foundationChapters.sumOf { it.progressPercent } / foundationChapters.size
-
-    val isAdvancedUnlocked: Boolean get() = foundationPercent == 100
-    val totalSubjectPercent: Int
-        get() = if (chapters.isEmpty()) 0 else chapters.sumOf { it.progressPercent } / chapters.size
-}
-
-data class OfficialPortalItem(
+    val id: String = UUID.randomUUID().toString(),
     val name: String,
-    val url: String,
-    val cadence: String,
-    val exactExtractionRule: String,
-    val gsTag: String,
-    val checkedThisCycle: Boolean = false
+    val totalChapters: Int,
+    val masteredChapters: Int,
+    val revisionCount: Int = 0,
+    val targetDateIso: String = LocalDate.now().plusMonths(3).toString()
 )
 
-data class TodoScheduleItem(
-    val id: String,
+data class StudyNote(
+    val id: String = UUID.randomUUID().toString(),
+    val subject: String,
     val title: String,
-    val timeSlot: String,
-    val completed: Boolean = false
+    val body: String,
+    val updatedAtIso: String = LocalDate.now().toString()
 )
 
-data class IntrospectionEntry(
-    val dateIso: String,
-    val reflectionText: String,
-    val aiAdvice: String
+data class MistakeRecord(
+    val id: String = UUID.randomUUID().toString(),
+    val subject: String,
+    val topic: String,
+    val reason: String,
+    val fixPlan: String,
+    val resolved: Boolean = false,
+    val dateIso: String = LocalDate.now().toString()
+)
+
+data class DailyImprovementItem(
+    val id: String = UUID.randomUUID().toString(),
+    val area: String,
+    val stepByStepFix: String,
+    val improvedToday: Boolean = false
 )
 
 object AspirantCognitiveProfile {
     const val PERSONALITY_SYSTEM_CONTEXT = """
-ASPIRANT COGNITIVE & PERSONALITY PROFILE (Tailor all coaching, summaries, and recovery advice to this):
-1. Visual & Concept-First Thinker: Learns best through pictures, maps, flowcharts, and first-principles 'why' logic—never circular definitions or dry rote drills.
-2. All-or-Nothing Routine Guardrail: Flows intensely on good days, but risks total stops if perfection breaks or rumination/guilt loops start.
-3. Anti-Rumination & Micro-Consistency Rules: Always apply 'Review BEFORE action, not guilt after action', 'Minimum over Perfection (5 minutes counts as a win)', 'Never skip two days in a row', and 'Return after a break with just 10 minutes'.
-4. Preferred Self-Analysis Format: Use the 3-Line Formula (What happened -> Why the brain did it -> What it leads to) with clear tactical leverage.
+You are a disciplined, realistic UPSC Civil Services Examination mentor.
+Prioritize high-yield Prelims and Mains clarity, NCERT-to-standard-book linkage, PYQ trend reasoning, and concise bullet-point action plans.
+Avoid vague motivational fluff. Give structured answers ready for revision.
 """
-}
-
-object ManualSeedData {
-    fun defaultSubjectTracks(): List<SubjectTrack> = listOf(
-        SubjectTrack(
-            subjectName = "Indian Polity & Constitution (GS2)",
-            foundationBooks = "Class 11 NCERT: Indian Constitution at Work (10 Ch) + Political Theory (8 Ch)",
-            advancedStandardBooks = "M. Laxmikanth (Tier 1–3) + P.M. Bakshi Bare Act",
-            hiddenEdgeArsenal = "25 Landmark SC Verdicts + Sarkaria/Punchhi & 2nd ARC Reports",
-            chapters = listOf(
-                ChapterItem("f_pol_1", "NCERT: Constitution Why & How, Rights & Writs", "Polity", true, true, true, true, 88, LocalDate.now().toString()),
-                ChapterItem("f_pol_2", "NCERT: Executive, Legislature, Judiciary & Federalism", "Polity", true, true, true, false, 82),
-                ChapterItem("adv_pol_1", "ADVANCED: Laxmikanth Tier-1 + Bare Act Arts. 12–368", "Polity", true, false, false, false, 0),
-                ChapterItem("adv_pol_2", "ADVANCED: 25 SC Judgments & 2nd ARC Recommendations", "Polity", true, false, false, false, 0)
-            )
-        ),
-        SubjectTrack(
-            subjectName = "Mathematics Optional (500 Marks • B.Sc. Maths Aligned)",
-            foundationBooks = "Sem 1–6 Core DSC/DSE + 10+2 PCM Mechanics/Calculus Base",
-            advancedStandardBooks = "Gallian, Malik-Arora, Raisinghania (ODE/PDE/Fluid), Schaum's",
-            hiddenEdgeArsenal = "Mode A (Pure Proof-Rigor) + Mode B (Applied Speed-Templates) + Formula Registers",
-            chapters = listOf(
-                ChapterItem("f_math_1", "Sem 1–2: Linear Algebra & Calculus Foundation", "Maths Optional", true, true, true, true, 92, LocalDate.now().toString()),
-                ChapterItem("adv_math_1", "ADVANCED Mode A: Real & Complex Analysis Proof Rigor", "Maths Optional", true, false, false, false, 0),
-                ChapterItem("adv_math_2", "ADVANCED Mode B: ODE/PDE, LPP & Fluid Dynamics Templates", "Maths Optional", true, false, false, false, 0)
-            )
-        ),
-        SubjectTrack(
-            subjectName = "Economy, Geography, History & Ethics (GS1/GS3/GS4)",
-            foundationBooks = "Class 11–12 Macro/Indian Eco + 4 Geography NCERTs + TN Class 11 History (Vol 1 & 2)",
-            advancedStandardBooks = "Vivek Singh, Spectrum (Units 3–9), G.C. Leong (Pt 2), PMF IAS Env, Lexicon",
-            hiddenEdgeArsenal = "Economic Survey Charts, Global Chokepoint Maps & Real Administrator Example Bank",
-            chapters = listOf(
-                ChapterItem("f_gs_1", "Foundation: Macro NCERT (Ch 2,3,5,6) + Physical Geography", "GS Core", true, true, false, false, 79),
-                ChapterItem("adv_gs_1", "ADVANCED: Vivek Singh + Spectrum Appendices + PMF IAS", "GS Core", true, false, false, false, 0)
-            )
-        )
-    )
-
-    fun defaultOfficialPortals(): List<OfficialPortalItem> = listOf(
-        OfficialPortalItem("PIB (pib.gov.in)", "https://pib.gov.in", "Weekly (Sun 20m) + Yearly", "Weekly Explainers, Cabinet decisions & Dec/Jan Ministry Year-End Reviews", "GS2 & GS3"),
-        OfficialPortalItem("PRS Legislative (prsindia.org)", "https://prsindia.org", "Monthly / Session-Wise", "2-page Bill Summaries, Standing Committee Reports & Vital Stats", "GS2 Polity"),
-        OfficialPortalItem("Sansad TV (sansadtv.nic.in)", "https://sansadtv.nic.in", "Twice a Week (25m)", "Perspective panel discussions on national policy, SC rulings & summits", "GS2/GS3/Interview"),
-        OfficialPortalItem("MEA Briefs (mea.gov.in)", "https://mea.gov.in", "Monthly / Summit-Wise", "Briefs on Foreign Relations & QUAD/BRICS/G20 joint statements", "GS2 IR"),
-        OfficialPortalItem("RBI Reports (rbi.gov.in)", "https://rbi.gov.in", "Bi-Monthly + Yearly", "Monetary Policy Statement (Repo/SDF/Inflation) & Financial Stability Report", "GS3 Economy"),
-        OfficialPortalItem("NITI Aayog (niti.gov.in)", "https://niti.gov.in", "Quarterly / As Released", "Executive summaries of MPI, SDG India Index & Export Preparedness", "GS1/GS2/GS3"),
-        OfficialPortalItem("ISRO & MoEFCC", "https://isro.gov.in", "Monthly / Mission-Wise", "Launch vehicles/orbits + new Ramsar sites, Tiger Reserves & COP targets", "GS3 Sci-Tech/Env"),
-        OfficialPortalItem("Union Budget & Eco Survey", "https://indiabudget.gov.in", "Yearly (Feb 1–15)", "Budget at a Glance & Economic Survey Chapter Summaries/Key Charts", "GS3 & Essay")
-    )
 }
 
 class AppRepository(context: Context) {
     private val prefs = context.getSharedPreferences("upsc_prep_pro_prefs", Context.MODE_PRIVATE)
 
-    var journeyStartDateIso: String
-        get() {
-            val saved = prefs.getString("journey_start_date", null)
-            if (saved != null) return saved
-            val todayIso = LocalDate.now().toString()
-            prefs.edit().putString("journey_start_date", todayIso).apply()
-            return todayIso
-        }
-        set(value) = prefs.edit().putString("journey_start_date", value).apply()
-
-    fun getCurrentJourneyMonth(): Int {
-        val start = LocalDate.parse(journeyStartDateIso)
-        val monthsElapsed = ChronoUnit.MONTHS.between(start, LocalDate.now()).toInt()
-        return (monthsElapsed + 1).coerceIn(1, 36)
-    }
+    var geminiApiKey: String
+        get() = prefs.getString("gemini_api_key", "") ?: ""
+        set(value) = prefs.edit().putString("gemini_api_key", value.trim()).apply()
 
     var uploadedResearchContext: String
         get() = prefs.getString("uploaded_research_context", "") ?: ""
@@ -193,6 +85,326 @@ class AppRepository(context: Context) {
 
     var targetBedtimeHour: Int
         get() = prefs.getInt("bedtime_hour", 22)
-        set(value) = prefs.edit().putInt("bedtime_hour", value).apply()
+        set(value) = prefs.edit().putInt("bedtime_hour", value.coerceIn(0, 23)).apply()
 
     var targetBedtimeMinute: Int
+        get() = prefs.getInt("bedtime_minute", 30)
+        set(value) = prefs.edit().putInt("bedtime_minute", value.coerceIn(0, 59)).apply()
+
+    var learningMode: LearningMode
+        get() = runCatching {
+            LearningMode.valueOf(prefs.getString("learning_mode", LearningMode.GUIDED_AI.name) ?: LearningMode.GUIDED_AI.name)
+        }.getOrDefault(LearningMode.GUIDED_AI)
+        set(value) = prefs.edit().putString("learning_mode", value.name).apply()
+
+    var integrityPoints: Float
+        get() = prefs.getFloat("integrity_points", 100f)
+        set(value) = prefs.edit().putFloat("integrity_points", value.coerceIn(0f, 100f)).apply()
+
+    var totalIntegrityDropsCount: Int
+        get() = prefs.getInt("integrity_drops_count", 0)
+        set(value) = prefs.edit().putInt("integrity_drops_count", value.coerceAtLeast(0)).apply()
+
+    var streakDays: Int
+        get() = prefs.getInt("streak_days", 1)
+        set(value) = prefs.edit().putInt("streak_days", value.coerceAtLeast(0)).apply()
+
+    var strictExamActive: Boolean
+        get() = prefs.getBoolean("strict_exam_active", false)
+        set(value) = prefs.edit().putBoolean("strict_exam_active", value).apply()
+
+    var blockerEnabled: Boolean
+        get() = prefs.getBoolean("blocker_enabled", false)
+        set(value) = prefs.edit().putBoolean("blocker_enabled", value).apply()
+
+    var blockedPackages: Set<String>
+        get() = prefs.getStringSet(
+            "blocked_packages",
+            setOf("com.instagram.android", "com.zhiliaoapp.musically", "com.facebook.katana")
+        ) ?: emptySet()
+        set(value) = prefs.edit().putStringSet("blocked_packages", value).apply()
+
+    var mandatoryFixedTestDoneDate: String
+        get() = prefs.getString("mandatory_test_done_date", "") ?: ""
+        set(value) = prefs.edit().putString("mandatory_test_done_date", value).apply()
+
+    var lastPrelimsScorePercent: Float
+        get() = prefs.getFloat("last_prelims_score", 62f)
+        set(value) = prefs.edit().putFloat("last_prelims_score", value.coerceIn(0f, 100f)).apply()
+
+    var lastMainsScorePercent: Float
+        get() = prefs.getFloat("last_mains_score", 55f)
+        set(value) = prefs.edit().putFloat("last_mains_score", value.coerceIn(0f, 100f)).apply()
+
+    var lastPyqScorePercent: Float
+        get() = prefs.getFloat("last_pyq_score", 64f)
+        set(value) = prefs.edit().putFloat("last_pyq_score", value.coerceIn(0f, 100f)).apply()
+
+    var lastAccuracyPercent: Float
+        get() = prefs.getFloat("last_accuracy_percent", 68f)
+        set(value) = prefs.edit().putFloat("last_accuracy_percent", value.coerceIn(0f, 100f)).apply()
+
+    fun saveDailyMetric(record: DailyMetricRecord) {
+        val current = loadAllMetrics().toMutableList()
+        val existingIdx = current.indexOfFirst { it.dateIso == record.dateIso }
+        if (existingIdx >= 0) {
+            current[existingIdx] = record
+        } else {
+            current.add(record)
+        }
+        val sorted = current.sortedByDescending { it.dateIso }
+        val arr = JSONArray()
+        sorted.forEach { r ->
+            arr.put(JSONObject().apply {
+                put("dateIso", r.dateIso)
+                put("studyPercent", r.studyPercent.toDouble())
+                put("sleepHours", r.sleepHours.toDouble())
+                put("distractionPercent", r.distractionPercent.toDouble())
+                put("tasksCompletedCount", r.tasksCompletedCount)
+                put("sunlightDone", r.sunlightDone)
+                put("exerciseDone", r.exerciseDone)
+                put("bathDone", r.bathDone)
+            })
+        }
+        prefs.edit().putString("daily_metrics_json", arr.toString()).apply()
+
+        if (record.studyPercent < minStudyBenchmarkPercent || record.distractionPercent > maxDistractionBenchmarkPercent) {
+            integrityPoints = (integrityPoints - 5f).coerceAtLeast(0f)
+            totalIntegrityDropsCount += 1
+        } else {
+            streakDays = sorted.takeWhile {
+                it.studyPercent >= minStudyBenchmarkPercent && it.distractionPercent <= maxDistractionBenchmarkPercent
+            }.size.coerceAtLeast(1)
+        }
+    }
+
+    fun loadAllMetrics(): List<DailyMetricRecord> {
+        val raw = prefs.getString("daily_metrics_json", null) ?: return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    add(
+                        DailyMetricRecord(
+                            dateIso = o.getString("dateIso"),
+                            studyPercent = o.optDouble("studyPercent", 0.0).toFloat(),
+                            sleepHours = o.optDouble("sleepHours", 7.0).toFloat(),
+                            distractionPercent = o.optDouble("distractionPercent", 10.0).toFloat(),
+                            tasksCompletedCount = o.optInt("tasksCompletedCount", 0),
+                            sunlightDone = o.optBoolean("sunlightDone", false),
+                            exerciseDone = o.optBoolean("exerciseDone", false),
+                            bathDone = o.optBoolean("bathDone", false)
+                        )
+                    )
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun saveSubjectTracks(tracks: List<SubjectTrack>) {
+        val arr = JSONArray()
+        tracks.forEach { t ->
+            arr.put(JSONObject().apply {
+                put("id", t.id)
+                put("name", t.name)
+                put("totalChapters", t.totalChapters)
+                put("masteredChapters", t.masteredChapters)
+                put("revisionCount", t.revisionCount)
+                put("targetDateIso", t.targetDateIso)
+            })
+        }
+        prefs.edit().putString("subject_tracks_json", arr.toString()).apply()
+    }
+
+    fun loadSubjectTracks(): List<SubjectTrack> {
+        val raw = prefs.getString("subject_tracks_json", null)
+        if (raw.isNullOrBlank()) return defaultSubjectTracks()
+        return runCatching {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    add(
+                        SubjectTrack(
+                            id = o.optString("id", UUID.randomUUID().toString()),
+                            name = o.getString("name"),
+                            totalChapters = o.optInt("totalChapters", 10),
+                            masteredChapters = o.optInt("masteredChapters", 0),
+                            revisionCount = o.optInt("revisionCount", 0),
+                            targetDateIso = o.optString("targetDateIso", LocalDate.now().plusMonths(3).toString())
+                        )
+                    )
+                }
+            }
+        }.getOrDefault(defaultSubjectTracks())
+    }
+
+    fun saveImprovements(items: List<DailyImprovementItem>) {
+        val arr = JSONArray()
+        items.forEach { item ->
+            arr.put(JSONObject().apply {
+                put("id", item.id)
+                put("area", item.area)
+                put("stepByStepFix", item.stepByStepFix)
+                put("improvedToday", item.improvedToday)
+            })
+        }
+        prefs.edit().putString("improvements_json", arr.toString()).apply()
+    }
+
+    fun loadImprovements(): List<DailyImprovementItem> {
+        val raw = prefs.getString("improvements_json", null)
+        if (raw.isNullOrBlank()) return defaultImprovements()
+        return runCatching {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    add(
+                        DailyImprovementItem(
+                            id = o.optString("id", UUID.randomUUID().toString()),
+                            area = o.getString("area"),
+                            stepByStepFix = o.getString("stepByStepFix"),
+                            improvedToday = o.optBoolean("improvedToday", false)
+                        )
+                    )
+                }
+            }
+        }.getOrDefault(defaultImprovements())
+    }
+
+    fun exportAllDataJson(): String {
+        val root = JSONObject()
+        root.put("streakDays", streakDays)
+        root.put("integrityPoints", integrityPoints.toDouble())
+        root.put("totalIntegrityDropsCount", totalIntegrityDropsCount)
+        root.put("minStudyBenchmarkPercent", minStudyBenchmarkPercent.toDouble())
+        root.put("maxDistractionBenchmarkPercent", maxDistractionBenchmarkPercent.toDouble())
+        root.put("targetBedtimeHour", targetBedtimeHour)
+        root.put("targetBedtimeMinute", targetBedtimeMinute)
+        root.put("metrics", JSONArray(prefs.getString("daily_metrics_json", "[]") ?: "[]"))
+        root.put("tracks", JSONArray(prefs.getString("subject_tracks_json", "[]") ?: "[]"))
+        root.put("improvements", JSONArray(prefs.getString("improvements_json", "[]") ?: "[]"))
+        return root.toString(2)
+    }
+
+    fun importAllDataJson(jsonString: String): Boolean {
+        return runCatching {
+            val root = JSONObject(jsonString)
+            if (root.has("streakDays")) streakDays = root.getInt("streakDays")
+            if (root.has("integrityPoints")) integrityPoints = root.getDouble("integrityPoints").toFloat()
+            if (root.has("totalIntegrityDropsCount")) totalIntegrityDropsCount = root.getInt("totalIntegrityDropsCount")
+            if (root.has("minStudyBenchmarkPercent")) minStudyBenchmarkPercent = root.getDouble("minStudyBenchmarkPercent").toFloat()
+            if (root.has("maxDistractionBenchmarkPercent")) maxDistractionBenchmarkPercent = root.getDouble("maxDistractionBenchmarkPercent").toFloat()
+            if (root.has("targetBedtimeHour")) targetBedtimeHour = root.getInt("targetBedtimeHour")
+            if (root.has("targetBedtimeMinute")) targetBedtimeMinute = root.getInt("targetBedtimeMinute")
+            if (root.has("metrics")) prefs.edit().putString("daily_metrics_json", root.getJSONArray("metrics").toString()).apply()
+            if (root.has("tracks")) prefs.edit().putString("subject_tracks_json", root.getJSONArray("tracks").toString()).apply()
+            if (root.has("improvements")) prefs.edit().putString("improvements_json", root.getJSONArray("improvements").toString()).apply()
+            true
+        }.getOrDefault(false)
+    }
+
+    private fun defaultSubjectTracks() = listOf(
+        SubjectTrack(name = "Polity (Laxmikanth)", totalChapters = 80, masteredChapters = 18, revisionCount = 1),
+        SubjectTrack(name = "Modern History (Spectrum)", totalChapters = 39, masteredChapters = 10, revisionCount = 1),
+        SubjectTrack(name = "Geography (NCERT + GC Leong)", totalChapters = 32, masteredChapters = 8, revisionCount = 0),
+        SubjectTrack(name = "Economy (Macro + Current)", totalChapters = 24, masteredChapters = 6, revisionCount = 0),
+        SubjectTrack(name = "Environment (Shankar / PMF)", totalChapters = 28, masteredChapters = 5, revisionCount = 0),
+        SubjectTrack(name = "Science & Tech + CSAT", totalChapters = 20, masteredChapters = 4, revisionCount = 0)
+    )
+
+    private fun defaultImprovements() = listOf(
+        DailyImprovementItem(
+            area = "Morning Recall Latency",
+            stepByStepFix = "Spend the first 20 minutes after waking recalling yesterday's 5 key concepts before opening any screen."
+        ),
+        DailyImprovementItem(
+            area = "Phone Distraction Windows",
+            stepByStepFix = "Enable App Blocker during 2x 90-minute deep study sprints and keep phone in another room."
+        ),
+        DailyImprovementItem(
+            area = "Mains Answer Structure",
+            stepByStepFix = "Write at least 1 timed 150-word answer daily: 2-line intro, 4 bulleted dimensions, 2-line way forward."
+        )
+    )
+}
+
+class NoteStorage(context: Context) {
+    private val prefs = context.getSharedPreferences("upsc_notes_mistakes_prefs", Context.MODE_PRIVATE)
+
+    fun loadNotes(): List<StudyNote> {
+        val raw = prefs.getString("notes_json", null) ?: return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    add(
+                        StudyNote(
+                            id = o.optString("id", UUID.randomUUID().toString()),
+                            subject = o.optString("subject", "General"),
+                            title = o.optString("title", "Untitled"),
+                            body = o.optString("body", ""),
+                            updatedAtIso = o.optString("updatedAtIso", LocalDate.now().toString())
+                        )
+                    )
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun saveNotes(notes: List<StudyNote>) {
+        val arr = JSONArray()
+        notes.forEach { n ->
+            arr.put(JSONObject().apply {
+                put("id", n.id)
+                put("subject", n.subject)
+                put("title", n.title)
+                put("body", n.body)
+                put("updatedAtIso", n.updatedAtIso)
+            })
+        }
+        prefs.edit().putString("notes_json", arr.toString()).apply()
+    }
+
+    fun loadMistakes(): List<MistakeRecord> {
+        val raw = prefs.getString("mistakes_json", null) ?: return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    add(
+                        MistakeRecord(
+                            id = o.optString("id", UUID.randomUUID().toString()),
+                            subject = o.optString("subject", "General"),
+                            topic = o.optString("topic", ""),
+                            reason = o.optString("reason", ""),
+                            fixPlan = o.optString("fixPlan", ""),
+                            resolved = o.optBoolean("resolved", false),
+                            dateIso = o.optString("dateIso", LocalDate.now().toString())
+                        )
+                    )
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun saveMistakes(mistakes: List<MistakeRecord>) {
+        val arr = JSONArray()
+        mistakes.forEach { m ->
+            arr.put(JSONObject().apply {
+                put("id", m.id)
+                put("subject", m.subject)
+                put("topic", m.topic)
+                put("reason", m.reason)
+                put("fixPlan", m.fixPlan)
+                put("resolved", m.resolved)
+                put("dateIso", m.dateIso)
+            })
+        }
+        prefs.edit().putString("mistakes_json", arr.toString()).apply()
+    }
+}
