@@ -200,7 +200,7 @@ object GeminiAiClient {
                 appendLine(prompt)
             }
 
-            val url = "https://https://googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$apiKey"
+            val url = "https://generativelanguage.https://googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$apiKey"
             val bodyJson = JSONObject().apply {
                 put("contents", JSONArray().put(JSONObject().apply {
                     put("parts", JSONArray().put(JSONObject().put("text", enrichedPrompt)))
