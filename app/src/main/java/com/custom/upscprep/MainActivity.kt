@@ -367,7 +367,7 @@ fun UpscMasterAppShell(onSpeak: (String) -> Unit) {
                         onNavigate = navigateTo
                     )
 
-                    WorkspaceTab.INTERACTIVE_MAP -> InteractiveMapScreen()
+                    WorkspaceTab.INTERACTIVE_MAP -> InteractiveAtlasScreen(onNavigate = navigateTo)
 
                     WorkspaceTab.TIMELINES -> TimelinesScreen()
 
