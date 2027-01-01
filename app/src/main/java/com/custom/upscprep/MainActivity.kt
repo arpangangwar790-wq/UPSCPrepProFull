@@ -85,6 +85,8 @@ private data class NextTopicItem(
 fun UpscMasterAppShell(onSpeak: (String) -> Unit) {
     val context = LocalContext.current
     val repo = remember { AppRepository(context) }
+    val noteStorage = remember { NotesAndMistakeStorage(context) }
+    val metricsList = remember { repo.loadAllMetrics() }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
 
@@ -93,9 +95,8 @@ fun UpscMasterAppShell(onSpeak: (String) -> Unit) {
 
     val readArticleIds = remember { mutableStateListOf<String>() }
     var focusMinutesToday by remember { mutableIntStateOf(45) }
-    var streakDays by remember { mutableIntStateOf(3) }
+    var streakDays by remember { mutableIntStateOf(repo.streakDays.coerceAtLeast(0)) }
 
-    // Dashboard "What to Start Next" & "Request a subject" state
     val nextTopics = remember {
         mutableStateListOf(
             NextTopicItem(1, "The Montagu-Chelmsford Reforms and Repression", "Modern History"),
@@ -112,6 +113,8 @@ fun UpscMasterAppShell(onSpeak: (String) -> Unit) {
         scope.launch { drawerState.close() }
     }
 
+    val integrityScore = repo.integrityPoints.toInt()
+
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
@@ -124,7 +127,6 @@ fun UpscMasterAppShell(onSpeak: (String) -> Unit) {
                         .fillMaxSize()
                         .padding(horizontal = 14.dp, vertical = 16.dp)
                 ) {
-                    // Top brand + Free Plan chip (matches Screenshot_20270101-163513.png)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -215,6 +217,7 @@ fun UpscMasterAppShell(onSpeak: (String) -> Unit) {
                                 readArticleIds.clear()
                                 focusMinutesToday = 0
                                 streakDays = 0
+                                repo.streakDays = 0
                                 scope.launch { drawerState.close() }
                             }
                             .padding(vertical = 8.dp, horizontal = 10.dp),
@@ -289,7 +292,6 @@ fun UpscMasterAppShell(onSpeak: (String) -> Unit) {
                     }
                 }
             },
-            // Exact 4-icon bottom bar matching Screenshot_20270101-170700.png
             bottomBar = {
                 Surface(color = WorkspaceCard) {
                     Column {
@@ -370,7 +372,7 @@ fun UpscMasterAppShell(onSpeak: (String) -> Unit) {
             ) {
                 if (showProfileTab) {
                     ProfileWorkspaceScreen(
-                        integrityScore = repo.getIntegrityPoints(),
+                        integrityScore = integrityScore,
                         streakDays = streakDays,
                         focusMinutesToday = focusMinutesToday,
                         readCount = readArticleIds.size,
@@ -382,7 +384,7 @@ fun UpscMasterAppShell(onSpeak: (String) -> Unit) {
                             readCount = readArticleIds.size,
                             focusMinutesToday = focusMinutesToday,
                             streakDays = streakDays,
-                            integrityScore = repo.getIntegrityPoints(),
+                            integrityScore = integrityScore,
                             nextTopics = nextTopics,
                             requestedSubjects = requestedSubjects,
                             onCycleTopicStatus = { idx ->
@@ -410,7 +412,7 @@ fun UpscMasterAppShell(onSpeak: (String) -> Unit) {
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             item { PolityExplorerCard() }
-                            item { ManualBookCombinationCard() }
+                            item { ManualBookCombinationCard(repo = repo, learningMode = repo.learningMode) }
                         }
 
                         WorkspaceTab.QUIZ_PRACTICE -> LazyColumn(
@@ -420,8 +422,14 @@ fun UpscMasterAppShell(onSpeak: (String) -> Unit) {
                             contentPadding = PaddingValues(16.dp),
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            item { PatternLabCard() }
-                            item { MainsAiExaminerCard() }
+                            item {
+                                FixedScheduleAntiCheatExamCard(
+                                    repo = repo,
+                                    noteStorage = noteStorage,
+                                    onMandatoryTestCompleted = { }
+                                )
+                            }
+                            item { MainsAiExaminerCard(repo = repo) }
                         }
 
                         WorkspaceTab.GLOBAL_SEARCH -> GlobalSearchScreen(onNavigate = navigateTo)
@@ -446,8 +454,14 @@ fun UpscMasterAppShell(onSpeak: (String) -> Unit) {
                             contentPadding = PaddingValues(16.dp),
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            item { MultimodalNoteCreatorCard(context = context) }
-                            item { PostStudyRecallPhotoCard() }
+                            item {
+                                MultimodalNoteCreatorCard(
+                                    currentTopic = "General Studies",
+                                    storage = noteStorage,
+                                    onNoteSaved = { }
+                                )
+                            }
+                            item { PostStudyRecallPhotoCard(repo = repo) }
                         }
 
                         WorkspaceTab.FLASHCARDS -> FlashcardsScreen()
@@ -456,7 +470,10 @@ fun UpscMasterAppShell(onSpeak: (String) -> Unit) {
                             focusMinutesToday = focusMinutesToday,
                             onCompleteSession = { mins, _ ->
                                 focusMinutesToday += mins
-                                if (streakDays == 0) streakDays = 1
+                                if (streakDays == 0) {
+                                    streakDays = 1
+                                    repo.streakDays = 1
+                                }
                             }
                         )
 
@@ -467,8 +484,8 @@ fun UpscMasterAppShell(onSpeak: (String) -> Unit) {
                             contentPadding = PaddingValues(16.dp),
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            item { AnalyticsAndGuardrailsCard() }
-                            item { CrossMarkedCalendarAndLifeCard() }
+                            item { AnalyticsAndGuardrailsCard(repo = repo, metricsList = metricsList) }
+                            item { CrossMarkedCalendarAndLifeCard(repo = repo, metricsList = metricsList) }
                         }
 
                         WorkspaceTab.SCHEDULE_BACKUP -> LazyColumn(
@@ -478,7 +495,7 @@ fun UpscMasterAppShell(onSpeak: (String) -> Unit) {
                             contentPadding = PaddingValues(16.dp),
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            item { DynamicScheduleRebalancerCard() }
+                            item { DynamicScheduleRebalancerCard(repo = repo, subjectTracks = emptyList()) }
                             item { ParallelBackupExamsSection() }
                             item { BookOfExamsToolsSection() }
                         }
@@ -499,12 +516,12 @@ fun UpscMasterAppShell(onSpeak: (String) -> Unit) {
                                     ) {
                                         Column {
                                             Text("INTEGRITY SCORE", style = WorkspaceTypography.labelMedium)
-                                            Text("${repo.getIntegrityPoints()} / 100", style = WorkspaceTypography.headlineMedium)
+                                            Text("$integrityScore / 100", style = WorkspaceTypography.headlineMedium)
                                         }
                                         WorkspacePillBadge(
-                                            text = if (repo.getIntegrityPoints() >= 80) "Mocks Unlocked" else "Recovery Required",
-                                            textColor = if (repo.getIntegrityPoints() >= 80) WorkspaceEmerald else WorkspaceRose,
-                                            bgColor = if (repo.getIntegrityPoints() >= 80) WorkspaceEmeraldTint else WorkspaceRoseTint
+                                            text = if (integrityScore >= 80) "Mocks Unlocked" else "Recovery Required",
+                                            textColor = if (integrityScore >= 80) WorkspaceEmerald else WorkspaceRose,
+                                            bgColor = if (integrityScore >= 80) WorkspaceEmeraldTint else WorkspaceRoseTint
                                         )
                                     }
                                 }
@@ -514,11 +531,18 @@ fun UpscMasterAppShell(onSpeak: (String) -> Unit) {
                                     focusMinutesToday = focusMinutesToday,
                                     streakDays = streakDays,
                                     readArticlesCount = readArticleIds.size,
-                                    integrityScore = repo.getIntegrityPoints(),
+                                    integrityScore = integrityScore,
                                     onSpeak = onSpeak
                                 )
                             }
-                            item { WeeklyAuditAndSelfHelpBotSection(onSpeak = onSpeak) }
+                            item {
+                                WeeklyAuditAndSelfHelpBotSection(
+                                    repo = repo,
+                                    metricsList = metricsList,
+                                    chapters = emptyList(),
+                                    noteStorage = noteStorage
+                                )
+                            }
                         }
                     }
                 }
@@ -588,7 +612,6 @@ private fun EnhancedUpsciasDashboard(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // 1. Greeting Card
         item {
             WorkspaceCardBox {
                 Row(
@@ -627,7 +650,6 @@ private fun EnhancedUpsciasDashboard(
             }
         }
 
-        // 2. "Needs Your Attention" Card (exact match to Screenshot_20270101-170700.png)
         item {
             WorkspaceCardBox {
                 Row(
@@ -670,7 +692,6 @@ private fun EnhancedUpsciasDashboard(
             }
         }
 
-        // 3. "What to Start Next" Numbered Card (exact match to Screenshot_20270101-170700.png)
         item {
             WorkspaceCardBox {
                 Row(
@@ -736,7 +757,6 @@ private fun EnhancedUpsciasDashboard(
             }
         }
 
-        // 4. "Missing a subject? Request it..." Banner Card (exact match to Screenshot_20270101-170700.png)
         item {
             Column(
                 modifier = Modifier
@@ -791,7 +811,6 @@ private fun EnhancedUpsciasDashboard(
             }
         }
 
-        // 5. Horizontal quick-jump pills to other workspace modules
         item {
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
