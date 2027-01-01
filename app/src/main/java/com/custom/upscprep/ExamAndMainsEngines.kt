@@ -2,307 +2,319 @@ package com.custom.upscprep
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
-data class ExamQuestion(
-    val subject: String,
+// ==================== 1. ANTI-CHEAT EXAM HALL & FIXED TEST GATE ====================
+enum class ExamCategory(val label: String, val allowShuffledRetry: Boolean) {
+    OFFICIAL_FULL_TEST("🏛️ Official Exact-Time Prelims / Mains Full Test (No Retry)", false),
+    PRACTICE_MOCK_PYQ("📝 Practice PYQ / Mock Set (Shuffled Retry + Restores Integrity)", true)
+}
+
+data class ExamMcq(
+    val id: String,
     val question: String,
     val options: List<String>,
-    val correctOption: String,
-    val explanation: String
+    val correctOptionText: String
 )
 
 object SampleExamBank {
-    val questions = listOf(
-        ExamQuestion(
-            subject = "Polity",
-            question = "Which Article of the Indian Constitution deals with the Uniform Civil Code?",
-            options = listOf("Article 40", "Article 44", "Article 45", "Article 48"),
-            correctOption = "Article 44",
-            explanation = "Article 44 (DPSP) directs the State to endeavour to secure a Uniform Civil Code for citizens throughout India."
+    fun getBaseQuestions(): List<ExamMcq> = listOf(
+        ExamMcq(
+            "q1",
+            "Which Article empowers the Supreme Court to issue writs for enforcement of Fundamental Rights?",
+            listOf("Article 226", "Article 32", "Article 136", "Article 143"),
+            "Article 32"
         ),
-        ExamQuestion(
-            subject = "Polity",
-            question = "Money Bills can be introduced in:",
-            options = listOf("Either House of Parliament", "Lok Sabha only", "Rajya Sabha only", "Joint sitting only"),
-            correctOption = "Lok Sabha only",
-            explanation = "Under Article 109 and 110, a Money Bill can only be introduced in the Lok Sabha with prior recommendation of the President."
+        ExamMcq(
+            "q2",
+            "Under the Standing Deposit Facility (SDF) of RBI, what collateral is required from banks?",
+            listOf("100% G-Secs", "50% Treasury Bills", "No collateral is required", "Corporate Bonds"),
+            "No collateral is required"
         ),
-        ExamQuestion(
-            subject = "Modern History",
-            question = "The Simon Commission was appointed primarily to:",
-            options = listOf(
-                "Review the working of the Government of India Act, 1919",
-                "Draft the Partition Plan",
-                "Reorganize Indian princely states",
-                "Reform the Indian judiciary"
-            ),
-            correctOption = "Review the working of the Government of India Act, 1919",
-            explanation = "The Indian Statutory Commission (1927) reviewed the constitutional reforms introduced under the 1919 Act."
+        ExamMcq(
+            "q3",
+            "Which Constitutional Amendment gave constitutional status to Panchayati Raj Institutions?",
+            listOf("74th Amendment", "73rd Amendment", "42nd Amendment", "86th Amendment"),
+            "73rd Amendment"
         ),
-        ExamQuestion(
-            subject = "Economy",
-            question = "Which body publishes the Consumer Price Index (Combined) in India?",
-            options = listOf("RBI", "Ministry of Finance", "NSO (MoSPI)", "NITI Aayog"),
-            correctOption = "NSO (MoSPI)",
-            explanation = "The National Statistical Office under the Ministry of Statistics and Programme Implementation compiles CPI (Combined)."
+        ExamMcq(
+            "q4",
+            "Which body publishes the Consumer Price Index (Combined) in India?",
+            listOf("RBI", "NITI Aayog", "NSO (MoSPI)", "Ministry of Finance"),
+            "NSO (MoSPI)"
         ),
-        ExamQuestion(
-            subject = "Geography",
-            question = "Which strait separates India and Sri Lanka?",
-            options = listOf("Malacca Strait", "Hormuz Strait", "Palk Strait", "Bering Strait"),
-            correctOption = "Palk Strait",
-            explanation = "The Palk Strait connects the Bay of Bengal in the northeast with the Gulf of Mannar in the southwest."
+        ExamMcq(
+            "q5",
+            "Which strait separates India and Sri Lanka?",
+            listOf("Malacca Strait", "Palk Strait", "Hormuz Strait", "Bering Strait"),
+            "Palk Strait"
         )
     )
 }
 
 @Composable
-fun ExamAndMainsTab(
-    modifier: Modifier = Modifier,
+fun FixedScheduleAntiCheatExamCard(
     repo: AppRepository,
+    noteStorage: NotesAndMistakeStorage,
     onMandatoryTestCompleted: () -> Unit
 ) {
-    val questions = remember { SampleExamBank.questions }
-    var examStarted by remember { mutableStateOf(false) }
-    var examFinished by remember { mutableStateOf(false) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var selectedCategory by remember { mutableStateOf(ExamCategory.PRACTICE_MOCK_PYQ) }
+    val officialExamId = "sunday_official_full_test_wk1"
+    var officialLocked by remember { mutableStateOf(repo.isOfficialExamLocked(officialExamId)) }
+
+    var isExamActive by remember { mutableStateOf(false) }
+    var questions by remember { mutableStateOf(SampleExamBank.getBaseQuestions()) }
     var currentIdx by remember { mutableIntStateOf(0) }
-    var secondsLeft by remember { mutableIntStateOf(45) }
-    var selectedOptionText by remember { mutableStateOf("") }
-    var correctCount by remember { mutableIntStateOf(0) }
-    var lastExplanation by remember { mutableStateOf("") }
+    var secondsLeft by remember { mutableIntStateOf(60) }
+    var selectedOptionText by remember { mutableStateOf<String?>(null) }
+    var scoreTotal by remember { mutableDoubleStateOf(0.0) }
+    var honestAttemptedCount by remember { mutableIntStateOf(0) }
 
-    var mainsPrompt by remember {
-        mutableStateOf("Discuss the significance of Cooperative Federalism in India's economic growth. (150 words)")
-    }
-    var mainsAnswer by remember { mutableStateOf("") }
-    var mainsFeedback by remember { mutableStateOf("") }
-    var isEvaluating by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
+    var cheatingAlertMessage by remember { mutableStateOf("") }
+    var resultSummary by remember { mutableStateOf("") }
 
-    LaunchedEffect(examStarted, currentIdx, examFinished) {
-        if (examStarted && !examFinished) {
-            secondsLeft = 45
-            while (secondsLeft > 0) {
-                delay(1000L)
-                secondsLeft -= 1
+    DisposableEffect(lifecycleOwner, isExamActive) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (isExamActive && (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP)) {
+                isExamActive = false
+                repo.applyCheatingPenalty()
+
+                if (!selectedCategory.allowShuffledRetry) {
+                    repo.lockOfficialExamForever(officialExamId)
+                    officialLocked = true
+                }
+
+                cheatingAlertMessage =
+                    "🚨 EXAM SWITCHED OFF — APP-SWITCH / CHEATING DETECTED!\n" +
+                        "• Integrity Score reduced by −5.0 pts → Current Integrity: ${String.format("%.1f", repo.integrityPoints)}/100 (Drops count: ${repo.totalIntegrityDropsCount}).\n" +
+                        "• Next PYQ Recovery Rate hardened to +${String.format("%.2f", repo.getIntegrityGainPerHonestPyq())} pts per honest question.\n" +
+                        if (!selectedCategory.allowShuffledRetry) "• Official Exact-Time Full Test is now PERMANENTLY LOCKED (Zero Retries)."
+                        else "• Practice Mock terminated: Retry upon reopening with SHUFFLED questions & options."
             }
-            if (currentIdx < questions.lastIndex) {
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    LaunchedEffect(isExamActive, secondsLeft, currentIdx) {
+        if (isExamActive && secondsLeft > 0) {
+            delay(1000L)
+            secondsLeft -= 1
+        } else if (isExamActive && secondsLeft == 0) {
+            if (currentIdx + 1 < questions.size) {
                 currentIdx += 1
-                selectedOptionText = ""
+                selectedOptionText = null
+                secondsLeft = 60
             } else {
-                examFinished = true
-                examStarted = false
-                repo.strictExamActive = false
-                val scorePercent = (correctCount.toFloat() / questions.size.toFloat()) * 100f
-                repo.lastPrelimsScorePercent = scorePercent
-                repo.lastAccuracyPercent = scorePercent
-                repo.mandatoryFixedTestDoneDate = LocalDate.now().toString()
+                isExamActive = false
+                if (!selectedCategory.allowShuffledRetry) {
+                    repo.lockOfficialExamForever(officialExamId)
+                    officialLocked = true
+                }
+                val gained = if (selectedCategory.allowShuffledRetry) repo.rewardHonestPyqPractice(honestAttemptedCount) else 0f
+                val pct = ((scoreTotal / (questions.size * 2.0)) * 100.0).coerceIn(0.0, 100.0).toFloat()
+                repo.lastPrelimsScorePercent = pct
+                repo.lastAccuracyPercent = pct
                 onMandatoryTestCompleted()
+                resultSummary = "⏱️ TIME UP! Window closed & auto-submitted. Score: ${String.format("%.2f", scoreTotal)} | Integrity +${String.format("%.2f", gained)} pts."
             }
         }
     }
 
-    LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Color(0xFF0F172A))
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        "Strict Anti-Cheat Prelims Drill",
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFFFBBF24),
-                        fontSize = 16.sp
-                    )
+    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)), shape = RoundedCornerShape(16.dp)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("🛡️ Fixed Test Gate & Anti-Cheat Exam Hall", fontWeight = FontWeight.Bold, color = Color(0xFF38BDF8), fontSize = 15.sp)
+                Text(
+                    "Int: ${String.format("%.1f", repo.integrityPoints)}/100",
+                    color = if (repo.integrityPoints >= 80f) Color(0xFF4ADE80) else Color(0xFFEF4444),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp
+                )
+            }
+            Text("Must be completed before next study block—even if weekly study % wasn't 100% finished.", color = Color(0xFF94A3B8), fontSize = 11.sp)
 
-                    if (!examStarted) {
-                        if (examFinished) {
-                            val pct = ((correctCount.toFloat() / questions.size.toFloat()) * 100f).toInt()
-                            Text(
-                                "Completed! Score: $correctCount/${questions.size} ($pct%)",
-                                color = Color(0xFF4ADE80),
-                                fontWeight = FontWeight.Bold
-                            )
-                            if (lastExplanation.isNotBlank()) {
-                                Text(lastExplanation, color = Color(0xFFCBD5E1), fontSize = 12.sp)
-                            }
-                        } else {
-                            Text(
-                                "5 rapid-fire Prelims MCQs • 45s per question. Do not leave the app while active.",
-                                color = Color(0xFFCBD5E1),
-                                fontSize = 12.sp
-                            )
-                        }
-                        Button(
-                            onClick = {
-                                correctCount = 0
-                                currentIdx = 0
-                                selectedOptionText = ""
-                                lastExplanation = ""
-                                examFinished = false
-                                examStarted = true
-                                repo.strictExamActive = true
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(if (examFinished) "Retake Strict Exam" else "Start Strict Anti-Cheat Exam")
-                        }
-                    } else {
-                        val q = questions[currentIdx]
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(
-                                "Q${currentIdx + 1}/${questions.size} • Do Not Leave App",
-                                color = Color(0xFFFBBF24),
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp
-                            )
-                            Text(
-                                "⏱ ${secondsLeft}s",
-                                color = if (secondsLeft <= 10) Color(0xFFEF4444) else Color(0xFF4ADE80),
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
+            if (cheatingAlertMessage.isNotEmpty()) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF450A0A)).padding(10.dp)) {
+                    Text(cheatingAlertMessage, color = Color(0xFFFCA5A5), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                }
+            }
 
-                        Text(q.question, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-
-                        q.options.forEach { opt ->
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { selectedOptionText = opt }
-                                    .padding(vertical = 4.dp)
-                            ) {
-                                RadioButton(
-                                    selected = selectedOptionText == opt,
-                                    onClick = { selectedOptionText = opt }
-                                )
-                                Text(opt, color = Color(0xFFE2E8F0), fontSize = 13.sp)
-                            }
-                        }
-
-                        Button(
-                            onClick = {
-                                if (selectedOptionText == q.correctOption) {
-                                    correctCount += 1
-                                }
-                                lastExplanation = "${q.subject}: ${q.explanation}"
-                                if (currentIdx < questions.lastIndex) {
-                                    currentIdx += 1
-                                    selectedOptionText = ""
-                                } else {
-                                    examFinished = true
-                                    examStarted = false
-                                    repo.strictExamActive = false
-                                    val scorePercent = (correctCount.toFloat() / questions.size.toFloat()) * 100f
-                                    repo.lastPrelimsScorePercent = scorePercent
-                                    repo.lastAccuracyPercent = scorePercent
-                                    repo.mandatoryFixedTestDoneDate = LocalDate.now().toString()
-                                    onMandatoryTestCompleted()
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(if (currentIdx == questions.lastIndex) "Submit Exam" else "Next Question")
-                        }
+            if (!isExamActive) {
+                ExamCategory.entries.forEach { cat ->
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { selectedCategory = cat }) {
+                        RadioButton(selected = selectedCategory == cat, onClick = { selectedCategory = cat })
+                        Text(cat.label, color = Color.White, fontSize = 12.sp)
                     }
+                }
+
+                if (resultSummary.isNotEmpty()) {
+                    Text(resultSummary, color = Color(0xFF4ADE80), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                }
+
+                val blockedByLowIntegrity = !selectedCategory.allowShuffledRetry && repo.isOfficialFullTestBlockedByIntegrity
+                val canStart = (selectedCategory.allowShuffledRetry || !officialLocked) && !blockedByLowIntegrity
+
+                Button(
+                    enabled = canStart,
+                    onClick = {
+                        cheatingAlertMessage = ""
+                        resultSummary = ""
+                        scoreTotal = 0.0
+                        honestAttemptedCount = 0
+                        currentIdx = 0
+                        secondsLeft = 60
+                        selectedOptionText = null
+                        questions = SampleExamBank.getBaseQuestions().shuffled().map { q ->
+                            q.copy(options = q.options.shuffled())
+                        }
+                        isExamActive = true
+                    }
+                ) {
+                    Text(
+                        when {
+                            blockedByLowIntegrity -> "🔒 Blocked: Integrity < 80.0 (Practice PYQs First)"
+                            !canStart -> "🔒 Official Full Test Locked (Attempted / Terminated)"
+                            cheatingAlertMessage.isNotEmpty() -> "🔄 Retry Practice PYQs (Shuffled Questions)"
+                            else -> "Start Strict Anti-Cheat Exam"
+                        }
+                    )
+                }
+            } else {
+                val q = questions[currentIdx]
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Q${currentIdx + 1}/${questions.size} • Do Not Leave App", color = Color(0xFFFBBF24), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text("⏱️ ${secondsLeft}s", color = if (secondsLeft <= 10) Color(0xFFEF4444) else Color(0xFF4ADE80), fontWeight = FontWeight.Bold)
+                }
+
+                Text(q.question, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+
+                q.options.forEach { opt ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { selectedOptionText = opt }
+                    ) {
+                        RadioButton(
+                            selected = selectedOptionText == opt,
+                            onClick = { selectedOptionText = opt }
+                        )
+                        Text(opt, color = Color(0xFFE2E8F0), fontSize = 13.sp)
+                    }
+                }
+
+                Button(
+                    onClick = {
+                        val chosen = selectedOptionText
+                        if (chosen != null) {
+                            honestAttemptedCount += 1
+                            if (chosen == q.correctOptionText) {
+                                scoreTotal += 2.0
+                            } else {
+                                scoreTotal -= 0.66
+                                noteStorage.recordWrongAttemptAndAutoBookmark(
+                                    questionId = q.id,
+                                    topic = "Prelims Drill",
+                                    questionText = q.question,
+                                    correctAnswer = q.correctOptionText
+                                )
+                            }
+                        }
+                        if (currentIdx + 1 < questions.size) {
+                            currentIdx += 1
+                            selectedOptionText = null
+                            secondsLeft = 60
+                        } else {
+                            isExamActive = false
+                            if (!selectedCategory.allowShuffledRetry) {
+                                repo.lockOfficialExamForever(officialExamId)
+                                officialLocked = true
+                            }
+                            val gained = if (selectedCategory.allowShuffledRetry) repo.rewardHonestPyqPractice(honestAttemptedCount) else 0f
+                            val pct = ((scoreTotal / (questions.size * 2.0)) * 100.0).coerceIn(0.0, 100.0).toFloat()
+                            repo.lastPrelimsScorePercent = pct
+                            repo.lastAccuracyPercent = pct
+                            onMandatoryTestCompleted()
+                            resultSummary = "✓ Submitted! Score: ${String.format("%.2f", scoreTotal)} / ${questions.size * 2} | Integrity +${String.format("%.2f", gained)} pts."
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (currentIdx + 1 < questions.size) "Confirm & Next Question" else "Submit Strict Exam")
                 }
             }
         }
+    }
+}
 
-        item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        "Mains Answer Writing & AI Evaluator",
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF38BDF8),
-                        fontSize = 16.sp
-                    )
-                    OutlinedTextField(
-                        value = mainsPrompt,
-                        onValueChange = { mainsPrompt = it },
-                        label = { Text("Mains Question") },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OutlinedTextField(
-                        value = mainsAnswer,
-                        onValueChange = { mainsAnswer = it },
-                        label = { Text("Write Your Answer (Intro + Body + Way Forward)") },
-                        modifier = Modifier.fillMaxWidth(),
-                        minLines = 5
-                    )
-                    Button(
-                        onClick = {
-                            if (mainsAnswer.isNotBlank() && !isEvaluating) {
-                                isEvaluating = true
-                                scope.launch {
-                                    val evalPrompt = """
-Evaluate this UPSC Mains answer out of 10 marks.
-Give: 1) Score/10, 2) Strengths, 3) Missing dimensions/committees/articles, 4) One sharper intro line.
+// ==================== 2. MAINS 6-POINT AI EXAMINER & MISTAKE BOOKMARKS ====================
+@Composable
+fun MainsAiExaminerCard(repo: AppRepository) {
+    val scope = rememberCoroutineScope()
+    var questionText by remember { mutableStateOf("Discuss how cooperative federalism strengthens disaster resilience in India. (150 words)") }
+    var answerText by remember { mutableStateOf("") }
+    var evaluationResult by remember { mutableStateOf("") }
+    var evaluating by remember { mutableStateOf(false) }
 
-Question: $mainsPrompt
-Answer: $mainsAnswer
+    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)), shape = RoundedCornerShape(16.dp)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("📝 UPSC Mains & Essay 6-Point AI Examiner", fontWeight = FontWeight.Bold, color = Color(0xFF4ADE80), fontSize = 15.sp)
+            OutlinedTextField(
+                value = questionText,
+                onValueChange = { questionText = it },
+                label = { Text("Mains Question") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = answerText,
+                onValueChange = { answerText = it },
+                label = { Text("Write Your Answer") },
+                modifier = Modifier.fillMaxWidth().height(120.dp)
+            )
+            Button(
+                enabled = !evaluating && answerText.isNotBlank(),
+                onClick = {
+                    evaluating = true
+                    scope.launch {
+                        val prompt = """
+Evaluate this UPSC Mains answer strictly on 6 points:
+1) Score out of 10
+2) Intro sharpness
+3) Dimension breadth (Constitutional / Economic / Social / Tech)
+4) Missing Articles / Committees / SC Verdicts / Data
+5) Suggested diagram/flowchart idea
+6) Upgraded 2-line conclusion
+
+Question: $questionText
+Answer: $answerText
 """.trimIndent()
-                                    mainsFeedback = GeminiAiClient.askGemini(
-                                        repo.geminiApiKey,
-                                        evalPrompt,
-                                        repo.uploadedResearchContext
-                                    )
-                                    isEvaluating = false
-                                }
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = !isEvaluating
-                    ) {
-                        Text(if (isEvaluating) "Evaluating..." else "Evaluate Answer with Gemini AI")
+                        evaluationResult = GeminiAiClient.askGemini(repo.geminiApiKey, prompt, repo.uploadedResearchContext)
+                        evaluating = false
                     }
-                    if (mainsFeedback.isNotBlank()) {
-                        Text(mainsFeedback, color = Color(0xFFE2E8F0), fontSize = 12.sp)
-                    }
-                }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (evaluating) "Evaluating..." else "Evaluate with Gemini AI Examiner")
+            }
+            if (evaluationResult.isNotEmpty()) {
+                Text(evaluationResult, color = Color(0xFFE2E8F0), fontSize = 12.sp)
             }
         }
     }
